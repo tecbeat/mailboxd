@@ -359,7 +359,7 @@ mod tests {
         jsonwebtoken::encode(
             &Header::new(Algorithm::HS256),
             claims,
-            &EncodingKey::from_secret(secret),
+            &EncodingKey::from_secret(secret).expect("HMAC key"),
         )
         .expect("sign HS256")
     }
@@ -447,21 +447,31 @@ mod tests {
         let token = hs256_token(SECRET, &claims());
         let header = decode_header(&token).unwrap();
         let oct =
-            Jwk::from_encoding_key(&EncodingKey::from_secret(SECRET), Algorithm::HS256).unwrap();
+            Jwk::from_encoding_key(&EncodingKey::from_secret(SECRET).unwrap(), Algorithm::HS256)
+                .unwrap();
         assert!(select_jwk_key(&header, &jwks(vec![oct])).unwrap().is_none());
     }
 
     #[test]
     fn hs256_token_verifies_with_client_secret() {
         let token = hs256_token(SECRET, &claims());
-        verify_and_parse(&token, &DecodingKey::from_secret(SECRET), &params())
-            .expect("valid HS256 token");
+        verify_and_parse(
+            &token,
+            &DecodingKey::from_secret(SECRET).unwrap(),
+            &params(),
+        )
+        .expect("valid HS256 token");
     }
 
     #[test]
     fn hs256_token_with_wrong_secret_is_rejected() {
         let token = hs256_token(b"some-other-secret", &claims());
-        assert!(verify_and_parse(&token, &DecodingKey::from_secret(SECRET), &params()).is_err());
+        assert!(verify_and_parse(
+            &token,
+            &DecodingKey::from_secret(SECRET).unwrap(),
+            &params()
+        )
+        .is_err());
     }
 
     #[test]
