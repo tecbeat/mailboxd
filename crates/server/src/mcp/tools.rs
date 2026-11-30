@@ -21,6 +21,9 @@
 //! compact JSON with empty fields left out.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, LazyLock, Mutex};
+
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
 use mailboxd_core::{
@@ -114,7 +117,7 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "read_email",
         title: "Read email",
-        description: "One email as plain text, signature removed, quoted history in `quoted`. format=full adds HTML and raw headers.",
+        description: "One email as plain text, signature removed, quoted history in `quoted`. format=full adds the original HTML (remote images removed, hidden elements kept) and raw headers; use it only when the user asks for them.",
         schema: || {
             object(
                 json!({
@@ -233,7 +236,7 @@ fn date_schema(description: &str) -> Value {
 }
 
 fn offset_schema() -> Value {
-    json!({ "type": "integer", "minimum": 0, "default": 0, "description": "From next_offset of the previous call" })
+    json!({ "type": "integer", "minimum": 0, "maximum": MAX_OFFSET, "default": 0, "description": "From next_offset of the previous call" })
 }
 
 fn limit_schema(default: u64, max: u64) -> Value {
@@ -313,8 +316,30 @@ impl<T> OrToolError<T> for MailboxdResult<T> {
     }
 }
 
+/// Tool calls one user may run at the same time. A search rebuilds every
+/// hit from the blob store, so the request burst alone is not a bound.
+const MAX_RUNNING_PER_USER: usize = 4;
+
+fn running_slot(user_id: u64) -> Option<OwnedSemaphorePermit> {
+    static RUNNING: LazyLock<Mutex<HashMap<u64, Arc<Semaphore>>>> = LazyLock::new(Default::default);
+    let mut running = RUNNING.lock().unwrap_or_else(|e| e.into_inner());
+    // Forget users with nothing running, so the map stays small.
+    running.retain(|_, s| s.available_permits() < MAX_RUNNING_PER_USER);
+    running
+        .entry(user_id)
+        .or_insert_with(|| Arc::new(Semaphore::new(MAX_RUNNING_PER_USER)))
+        .clone()
+        .try_acquire_owned()
+        .ok()
+}
+
 pub async fn call(name: &str, arguments: Value, context: &ClientContext) -> Value {
     let target = audit_target(&arguments);
+    let Some(_slot) = running_slot(context.user.id) else {
+        return tool_error(format!(
+            "{MAX_RUNNING_PER_USER} tool calls are already running for this user; wait for them to finish"
+        ));
+    };
     let outcome = match name {
         "add_tags" => tag(arguments, context, TagAction::Add).await,
         "remove_tags" => tag(arguments, context, TagAction::Remove).await,
@@ -342,11 +367,15 @@ pub async fn call(name: &str, arguments: Value, context: &ClientContext) -> Valu
                 "isError": false,
             })
         }
-        Err(ToolError(message)) => json!({
-            "content": [{ "type": "text", "text": message }],
-            "isError": true,
-        }),
+        Err(ToolError(message)) => tool_error(message),
     }
+}
+
+fn tool_error(message: String) -> Value {
+    json!({
+        "content": [{ "type": "text", "text": message }],
+        "isError": true,
+    })
 }
 
 fn call_read_only(name: &str, arguments: Value, context: &ClientContext) -> ToolResult {
@@ -543,6 +572,18 @@ fn window<T>(
     ))
 }
 
+/// Deeper pages cost the index more than they help a client.
+const MAX_OFFSET: u64 = 10_000;
+
+fn offset_of(offset: Option<u64>) -> Result<u64, ToolError> {
+    match offset.unwrap_or(0) {
+        offset if offset <= MAX_OFFSET => Ok(offset),
+        _ => Err(ToolError::new(format!(
+            "offset must be at most {MAX_OFFSET}; narrow the search with filters instead"
+        ))),
+    }
+}
+
 fn limit_of(limit: Option<u64>, default: u64, max: u64) -> u64 {
     limit.unwrap_or(default).clamp(1, max)
 }
@@ -653,7 +694,7 @@ fn search_emails(args: SearchEmailsArgs, context: &ClientContext) -> ToolResult 
     let tags = non_empty(args.tag)
         .map(|t| normalise_tag(&t).map(|t| HashSet::from([t])))
         .transpose()?;
-    let offset = args.offset.unwrap_or(0);
+    let offset = offset_of(args.offset)?;
     let limit = limit_of(args.limit, 20, 50);
     if accounts.is_empty() {
         return Ok(json!({ "total": 0 }));
@@ -779,9 +820,9 @@ fn read(args: ReadEmailArgs, context: &ClientContext) -> ToolResult {
         result["quoted"] = json!(cap_chars(quoted, room));
     }
     if args.format == Format::Full {
-        result["headers"] = json!(email.raw_headers);
+        result["headers"] = json!(strip_invisible(&email.raw_headers));
         if let Some(html) = &email.html {
-            result["html"] = json!(cap_chars(html, TEXT_WINDOW_CHARS));
+            result["html"] = json!(cap_chars(&strip_invisible(html), TEXT_WINDOW_CHARS));
         }
     }
     Ok(result)
@@ -798,7 +839,7 @@ struct ThreadArgs {
 
 fn get_thread(args: ThreadArgs, context: &ClientContext) -> ToolResult {
     require_read(context, args.account_id)?;
-    let offset = args.offset.unwrap_or(0);
+    let offset = offset_of(args.offset)?;
     let limit = limit_of(args.limit, 20, 50);
     let thread_id = args.thread_id.trim().to_string();
     let (total, envelopes) = window(offset, limit, |page, page_size| {
@@ -851,7 +892,7 @@ struct SearchAttachmentsArgs {
 fn search_attachments(args: SearchAttachmentsArgs, context: &ClientContext) -> ToolResult {
     let accounts = scope(context, args.account_id)?;
     let (since, before) = date_range(args.since.as_deref(), args.before.as_deref())?;
-    let offset = args.offset.unwrap_or(0);
+    let offset = offset_of(args.offset)?;
     let limit = limit_of(args.limit, 20, 100);
     if accounts.is_empty() {
         return Ok(json!({ "total": 0 }));
@@ -1014,6 +1055,17 @@ async fn tag(arguments: Value, context: &ClientContext, action: TagAction) -> To
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_user_runs_only_a_few_tool_calls_at_once() {
+        let held: Vec<_> = (0..MAX_RUNNING_PER_USER)
+            .map(|_| running_slot(4242).expect("free slot"))
+            .collect();
+        assert!(running_slot(4242).is_none());
+        assert!(running_slot(4243).is_some(), "other users are not affected");
+        drop(held);
+        assert!(running_slot(4242).is_some());
+    }
 
     #[test]
     fn empty_fields_are_pruned_but_zero_and_false_stay() {

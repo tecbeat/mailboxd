@@ -1094,3 +1094,36 @@ async fn administrators_switch_mcp_in_the_settings() {
     let (status, _) = send(&f.reader, &request("server/discover", json!({}))).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn huge_offsets_are_refused() {
+    let f = fixture().await;
+    let _mcp = with_mcp(true).await;
+    for (tool, args) in [
+        ("search_emails", json!({ "offset": u64::MAX })),
+        ("search_attachments", json!({ "offset": u64::MAX })),
+        (
+            "get_thread",
+            json!({ "account_id": f.account_a, "thread_id": "x", "offset": u64::MAX }),
+        ),
+    ] {
+        let message = err(&f.reader, tool, args).await;
+        assert!(message.contains("offset"), "{tool}: {message}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_request_without_a_client_ip_is_refused() {
+    // Without an IP the user's IP whitelist could not be applied.
+    let f = fixture().await;
+    let _mcp = with_mcp(true).await;
+    let resp = TestClient::new(Route::new().at("/mcp", mcp_endpoint()))
+        .post("/mcp")
+        .header("Authorization", format!("Bearer {}", f.reader))
+        .header("MCP-Protocol-Version", PROTOCOL_VERSION)
+        .header("Mcp-Method", "server/discover")
+        .body_json(&request("server/discover", json!({})))
+        .send()
+        .await;
+    resp.assert_status(StatusCode::BAD_REQUEST);
+}

@@ -176,20 +176,30 @@ async fn authenticate(req: &Request) -> std::result::Result<ClientContext, Respo
             "Missing Authorization: Bearer <API token> header",
         ));
     };
-    let ip_addr = RealIp::from_request_without_body(req)
+    // Like the REST API: without an IP the whitelist cannot be applied.
+    let Some(ip_addr) = RealIp::from_request_without_body(req)
         .await
         .ok()
-        .and_then(|ip| ip.0);
+        .and_then(|ip| ip.0)
+    else {
+        return Err(http_error(
+            StatusCode::BAD_REQUEST,
+            "Could not determine the client IP address",
+        ));
+    };
     let user = match AccessTokenModel::resolve_user_from_api_token(&token) {
         Ok(user) => user,
         Err(e) => return Err(unauthorized(&e.to_string())),
     };
-    let context = enforce_access_control(ClientContext { ip_addr, user })
-        .await
-        .map_err(|e| {
-            let status = e.status();
-            http_error(status, &e.to_string())
-        })?;
+    let context = enforce_access_control(ClientContext {
+        ip_addr: Some(ip_addr),
+        user,
+    })
+    .await
+    .map_err(|e| {
+        let status = e.status();
+        http_error(status, &e.to_string())
+    })?;
     if !context.has_permission(None, Permission::MCP_ACCESS) {
         return Err(http_error(
             StatusCode::FORBIDDEN,
