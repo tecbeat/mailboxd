@@ -1059,6 +1059,9 @@
       "global_description": "Systemomfattande behörigheter som tilldelats denna användare.",
       "global_title": "Globala behörigheter"
     },
+    "mcp": {
+      "access": "Använd MCP-slutpunkt (AI-klienter)"
+    },
     "scope": {
       "account": "Konto #{{id}}",
       "global": "Global"
@@ -1680,6 +1683,14 @@
     "notifications": "Systemaviseringar"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "Avstängd som standard. Användare behöver behörigheten mcp:access (rollen mcp_user) och en API-token.",
+      "managedByEnv": "Låst: satt av miljövariabeln MAILBOXD_MCP_ENABLED.",
+      "toggle": "MCP-slutpunkt",
+      "turnedOff": "MCP-slutpunkt avaktiverad",
+      "turnedOn": "MCP-slutpunkt aktiverad",
+      "updateFailed": "Det gick inte att ändra MCP-inställningen"
+    },
     "pageDescription": "Dessa parametrar initieras via CLI-flaggor eller miljövariabler. De är skrivskyddade.",
     "pageTitle": "Systemkonfigurationer",
     "sections": {
@@ -1690,6 +1701,10 @@
       "logging": {
         "desc": "Loggutmatning",
         "title": "Loggning"
+      },
+      "mcp": {
+        "desc": "Åtkomst för AI-klienter via /mcp",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTP och offentlig åtkomst",

@@ -1059,6 +1059,9 @@
       "global_description": "이 사용자에게 부여된 시스템 전체 권한입니다.",
       "global_title": "전역 권한"
     },
+    "mcp": {
+      "access": "MCP 엔드포인트 사용 (AI 클라이언트)"
+    },
     "scope": {
       "account": "계정 #{{id}}",
       "global": "전역"
@@ -1680,6 +1683,14 @@
     "notifications": "시스템 알림"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "기본값은 꺼짐입니다. 사용자에게 mcp:access 권한(mcp_user 역할)과 API 토큰이 필요합니다.",
+      "managedByEnv": "잠김: 환경 변수 MAILBOXD_MCP_ENABLED로 설정됨.",
+      "toggle": "MCP 엔드포인트",
+      "turnedOff": "MCP 엔드포인트를 껐습니다",
+      "turnedOn": "MCP 엔드포인트를 켰습니다",
+      "updateFailed": "MCP 설정을 변경할 수 없습니다"
+    },
     "pageDescription": "이 매개변수는 CLI 플래그 또는 환경 변수를 통해 초기화됩니다. 환경의 일관성을 위해 현재 읽기 전용입니다.",
     "pageTitle": "시스템 레벨 구성",
     "sections": {
@@ -1690,6 +1701,10 @@
       "logging": {
         "desc": "로그 출력 동작",
         "title": "로깅"
+      },
+      "mcp": {
+        "desc": "/mcp에서 AI 클라이언트 접근",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTP 및 공용 액세스",

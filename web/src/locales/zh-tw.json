@@ -1059,6 +1059,9 @@
       "global_description": "授予此使用者的系統層級權限。",
       "global_title": "全域權限"
     },
+    "mcp": {
+      "access": "使用 MCP 端點（AI 用戶端）"
+    },
     "scope": {
       "account": "帳戶 #{{id}}",
       "global": "全域"
@@ -1680,6 +1683,14 @@
     "notifications": "系統通知"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "預設關閉。使用者需要 mcp:access 權限（角色 mcp_user）和 API 權杖。",
+      "managedByEnv": "已鎖定：由環境變數 MAILBOXD_MCP_ENABLED 設定。",
+      "toggle": "MCP 端點",
+      "turnedOff": "MCP 端點已關閉",
+      "turnedOn": "MCP 端點已開啟",
+      "updateFailed": "無法變更 MCP 設定"
+    },
     "pageDescription": "這些參數透過 CLI 標誌或環境變數初始化。它們目前為唯讀，以確保環境一致性。",
     "pageTitle": "系統級配置",
     "sections": {
@@ -1690,6 +1701,10 @@
       "logging": {
         "desc": "日誌輸出行為",
         "title": "日誌"
+      },
+      "mcp": {
+        "desc": "AI 用戶端透過 /mcp 存取",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTP 與公共存取",

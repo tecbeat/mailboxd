@@ -1069,6 +1069,9 @@
       "global_description": "授予该用户的系统级权限。",
       "global_title": "全局权限"
     },
+    "mcp": {
+      "access": "使用 MCP 端点（AI 客户端）"
+    },
     "scope": {
       "account": "账户 #{{id}}",
       "global": "全局"
@@ -1690,6 +1693,14 @@
     "notifications": "系统通知"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "默认关闭。用户需要 mcp:access 权限（角色 mcp_user）和 API 令牌。",
+      "managedByEnv": "已锁定：由环境变量 MAILBOXD_MCP_ENABLED 设置。",
+      "toggle": "MCP 端点",
+      "turnedOff": "MCP 端点已关闭",
+      "turnedOn": "MCP 端点已开启",
+      "updateFailed": "无法更改 MCP 设置"
+    },
     "pageDescription": "这些参数通过 CLI 标志或环境变量初始化。它们当前为只读，以确保环境一致性。",
     "pageTitle": "系统级配置",
     "sections": {
@@ -1700,6 +1711,10 @@
       "logging": {
         "desc": "日志输出行为",
         "title": "日志"
+      },
+      "mcp": {
+        "desc": "AI 客户端通过 /mcp 访问",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTP 与公共访问",

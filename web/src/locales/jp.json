@@ -1059,6 +1059,9 @@
       "global_description": "このユーザーに付与されたシステム全体の権限。",
       "global_title": "グローバル権限"
     },
+    "mcp": {
+      "access": "MCP エンドポイントを使用 (AI クライアント)"
+    },
     "scope": {
       "account": "アカウント #{{id}}",
       "global": "グローバル"
@@ -1680,6 +1683,14 @@
     "notifications": "システム通知"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "既定ではオフです。ユーザーには mcp:access 権限（ロール mcp_user）と API トークンが必要です。",
+      "managedByEnv": "ロック中: 環境変数 MAILBOXD_MCP_ENABLED で設定されています。",
+      "toggle": "MCP エンドポイント",
+      "turnedOff": "MCP エンドポイントをオフにしました",
+      "turnedOn": "MCP エンドポイントをオンにしました",
+      "updateFailed": "MCP 設定を変更できませんでした"
+    },
     "pageDescription": "これらのパラメータは、CLIフラグまたは環境変数を介して初期化されます。環境の一貫性を確保するため、現在は読み取り専用です。",
     "pageTitle": "システムレベルの設定",
     "sections": {
@@ -1690,6 +1701,10 @@
       "logging": {
         "desc": "ログ出力の動作",
         "title": "ロギング"
+      },
+      "mcp": {
+        "desc": "/mcp での AI クライアント向けアクセス",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTPおよびパブリックアクセス",

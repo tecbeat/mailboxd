@@ -1104,6 +1104,9 @@
       "global_description": "System-wide permissions granted to this user.",
       "global_title": "Global Permissions"
     },
+    "mcp": {
+      "access": "Use MCP Endpoint (AI Clients)"
+    },
     "scope": {
       "account": "Account #{{id}}",
       "global": "Global"
@@ -1754,6 +1757,14 @@
     "fields": {
       "loadError": "Failed to load system configuration."
     },
+    "mcp": {
+      "hint": "Off by default. Users need the mcp:access permission (role mcp_user) and an API token.",
+      "managedByEnv": "Locked: set by the environment variable MAILBOXD_MCP_ENABLED.",
+      "toggle": "MCP endpoint",
+      "turnedOff": "MCP endpoint turned off",
+      "turnedOn": "MCP endpoint turned on",
+      "updateFailed": "Could not change the MCP setting"
+    },
     "pageDescription": "These parameters are initialized via CLI flags or Environment Variables. They are currently read-only to ensure environment consistency.",
     "pageTitle": "System-level Configurations",
     "sections": {
@@ -1764,6 +1775,10 @@
       "logging": {
         "desc": "Log output behavior",
         "title": "Logging"
+      },
+      "mcp": {
+        "desc": "Access for AI clients at /mcp",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTP and public access",

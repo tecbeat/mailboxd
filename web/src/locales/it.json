@@ -1059,6 +1059,9 @@
       "global_description": "Autorizzazioni di sistema assegnate a questo utente.",
       "global_title": "Autorizzazioni globali"
     },
+    "mcp": {
+      "access": "Usa endpoint MCP (client IA)"
+    },
     "scope": {
       "account": "Account #{{id}}",
       "global": "Globale"
@@ -1680,6 +1683,14 @@
     "notifications": "Notifiche di sistema"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "Disattivato per impostazione predefinita. Gli utenti necessitano del permesso mcp:access (ruolo mcp_user) e di un token API.",
+      "managedByEnv": "Bloccato: impostato dalla variabile d'ambiente MAILBOXD_MCP_ENABLED.",
+      "toggle": "Endpoint MCP",
+      "turnedOff": "Endpoint MCP disattivato",
+      "turnedOn": "Endpoint MCP attivato",
+      "updateFailed": "Impossibile modificare l'impostazione MCP"
+    },
     "pageDescription": "Questi parametri sono inizializzati tramite flag CLI o variabili d'ambiente. Sono di sola lettura per garantire la coerenza.",
     "pageTitle": "Configurazioni a livello di sistema",
     "sections": {
@@ -1690,6 +1701,10 @@
       "logging": {
         "desc": "Comportamento dell'output dei log",
         "title": "Logging"
+      },
+      "mcp": {
+        "desc": "Accesso per client IA su /mcp",
+        "title": "MCP"
       },
       "network": {
         "desc": "Accesso HTTP e pubblico",

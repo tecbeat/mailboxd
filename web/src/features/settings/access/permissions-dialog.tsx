@@ -54,6 +54,7 @@ function getGlobalCategories(t: (key: string) => string) {
         'user:view',
         'token:manage',
         'account:create',
+        'mcp:access',
       ],
     },
     {

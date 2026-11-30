@@ -159,6 +159,8 @@ export type ServerConfigurations = {
     mailboxd_smtp_tls_key_path?: string | null
     mailboxd_smtp_tls_cert_path?: string | null
 
+    mailboxd_mcp_enabled?: boolean | null
+
     mailboxd_upload_body_limit_mb: number
     mailboxd_web_mbox_upload_limit_mb: number
     mailboxd_web_pst_upload_limit_mb: number
@@ -205,5 +207,20 @@ export const add_proxy = async (url: string) => {
 
 export const get_system_configurations = async () => {
     const response = await axiosInstance.get<ServerConfigurations>(`api/v1/system-configurations`);
+    return response.data;
+};
+
+export interface McpStatus {
+    enabled: boolean
+    managed_by_env: boolean
+}
+
+export const get_mcp_settings = async () => {
+    const response = await axiosInstance.get<McpStatus>(`api/v1/mcp-settings`);
+    return response.data;
+};
+
+export const update_mcp_settings = async (enabled: boolean) => {
+    const response = await axiosInstance.put<McpStatus>(`api/v1/mcp-settings`, { enabled });
     return response.data;
 };
