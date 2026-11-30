@@ -116,7 +116,12 @@ where
     Fut: Future<Output = MailboxdResult<JwkSet>>,
 {
     if is_symmetric(header.alg) {
-        return Ok(DecodingKey::from_secret(client_secret));
+        return DecodingKey::from_secret(client_secret).map_err(|e| {
+            raise_error!(
+                format!("Unusable OAuth client secret for HMAC ID token: {}", e),
+                ErrorCode::PermissionDenied
+            )
+        });
     }
 
     if let Some(key) = select_jwk_key(header, &load(false).await?)? {
@@ -157,6 +162,15 @@ mod tests {
         .await;
         assert!(key.is_ok());
         assert_eq!(calls.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn hmac_with_empty_client_secret_is_rejected() {
+        let key = resolve_decoding_key(&header(Algorithm::HS256, None), b"", |_| async {
+            Ok(JwkSet { keys: vec![] })
+        })
+        .await;
+        assert!(key.is_err());
     }
 
     #[tokio::test]
