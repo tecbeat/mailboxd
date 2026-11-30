@@ -138,6 +138,15 @@ pub enum Event {
     BackupRestoreStaged {
         user: String,
     },
+    /// An MCP client called a tool. `target` names what it touched (an
+    /// email, thread or account id), never content.
+    McpToolCalled {
+        tool: String,
+        target: Option<String>,
+        user: String,
+        ip: Option<IpAddr>,
+        success: bool,
+    },
 }
 
 /// A sink that receives every emitted [`Event`].
@@ -171,7 +180,9 @@ const VIEW_DEDUP_WINDOW: Duration = Duration::from_secs(10);
 
 fn dedup_key(event: &Event) -> Option<String> {
     match event {
-        Event::EmailViewed { user, email_id, .. } => Some(format!("email.viewed|{user}|{email_id}")),
+        Event::EmailViewed { user, email_id, .. } => {
+            Some(format!("email.viewed|{user}|{email_id}"))
+        }
         Event::AttachmentDownloaded {
             user,
             email_id,

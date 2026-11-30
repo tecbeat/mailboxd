@@ -47,6 +47,7 @@ pub enum BuiltinRole {
     Admin,
     Manager,
     Member,
+    McpUser,
     AccountManager,
     AccountViewer,
 }
@@ -57,6 +58,7 @@ impl Display for BuiltinRole {
             BuiltinRole::Admin => "admin",
             BuiltinRole::Manager => "manager",
             BuiltinRole::Member => "member",
+            BuiltinRole::McpUser => "mcp_user",
             BuiltinRole::AccountManager => "account_manager",
             BuiltinRole::AccountViewer => "account_viewer",
         };
@@ -76,6 +78,9 @@ impl BuiltinRole {
             BuiltinRole::Member => {
                 "Regular platform member. Provides basic login access to the system without any administrative or global management privileges."
             }
+            BuiltinRole::McpUser => {
+                "MCP client access. Lets a user's API tokens call the MCP endpoint; which emails they can read still comes from the user's account roles."
+            }
             BuiltinRole::AccountManager => {
                 "Specific account manager. Has full administrative control over a particular email account, including configuration and data deletion."
             }
@@ -91,6 +96,7 @@ impl BuiltinRole {
             BuiltinRole::Admin => Self::admin_permissions(),
             BuiltinRole::Manager => Self::manager_permissions(),
             BuiltinRole::Member => Self::member_permissions(),
+            BuiltinRole::McpUser => Self::mcp_user_permissions(),
             BuiltinRole::AccountManager => Self::account_owner_permissions(),
             BuiltinRole::AccountViewer => Self::account_viewer_permissions(),
         }
@@ -130,6 +136,10 @@ impl BuiltinRole {
         [Permission::SYSTEM_ACCESS].into_iter().collect()
     }
 
+    fn mcp_user_permissions() -> HashSet<&'static str> {
+        [Permission::MCP_ACCESS].into_iter().collect()
+    }
+
     fn account_owner_permissions() -> HashSet<&'static str> {
         [
             Permission::ACCOUNT_MANAGE,
@@ -157,6 +167,7 @@ impl BuiltinRole {
 pub const DEFAULT_ADMIN_ROLE_ID: u64 = 100_000_000_000_000; // System Admin
 pub const DEFAULT_MANAGER_ROLE_ID: u64 = 100_100_000_000_000; // System Manager
 pub const DEFAULT_MEMBER_ROLE_ID: u64 = 100_200_000_000_000; // Regular Member (system:access)
+pub const DEFAULT_MCP_USER_ROLE_ID: u64 = 100_300_000_000_000; // MCP client access (mcp:access)
 
 // Account-specific Roles (Starting with 2)
 pub const DEFAULT_ACCOUNT_MANAGER_ROLE_ID: u64 = 200_100_000_000_000;
@@ -168,6 +179,7 @@ fn is_builtin(id: u64) -> bool {
         DEFAULT_ADMIN_ROLE_ID
             | DEFAULT_MANAGER_ROLE_ID
             | DEFAULT_MEMBER_ROLE_ID
+            | DEFAULT_MCP_USER_ROLE_ID
             | DEFAULT_ACCOUNT_MANAGER_ROLE_ID
             | DEFAULT_ACCOUNT_VIEWER_ROLE_ID
     )
@@ -215,6 +227,11 @@ impl UserRole {
             (
                 BuiltinRole::Member,
                 DEFAULT_MEMBER_ROLE_ID,
+                RoleType::Global,
+            ),
+            (
+                BuiltinRole::McpUser,
+                DEFAULT_MCP_USER_ROLE_ID,
                 RoleType::Global,
             ),
             (

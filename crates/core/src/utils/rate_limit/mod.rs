@@ -36,6 +36,10 @@ use crate::users::acl::RateLimit;
 
 pub static RATE_LIMITER_MANAGER: LazyLock<UserRateLimiter> = LazyLock::new(UserRateLimiter::new);
 
+/// Per-user limiter for MCP requests, on top of the user's own ACL limit:
+/// AI clients loop, so every user gets one regardless of configuration.
+pub static MCP_RATE_LIMITER: LazyLock<UserRateLimiter> = LazyLock::new(UserRateLimiter::new);
+
 pub struct UserRateLimiter {
     limiters: Arc<
         DashMap<

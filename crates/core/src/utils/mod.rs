@@ -29,6 +29,7 @@ use super::error::code::ErrorCode;
 
 pub mod encrypt;
 pub mod html;
+pub mod mail_text;
 pub mod net;
 pub mod rate_limit;
 pub mod shutdown;

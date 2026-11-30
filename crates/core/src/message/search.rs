@@ -199,6 +199,22 @@ pub struct AttachmentSearchRequest {
     desc: Option<bool>,
 }
 impl AttachmentSearchRequest {
+    pub fn new(
+        filter: AttachmentSearchFilter,
+        page: u64,
+        page_size: u64,
+        sort_by: Option<SortBy>,
+        desc: Option<bool>,
+    ) -> Self {
+        Self {
+            filter,
+            page,
+            page_size,
+            sort_by,
+            desc,
+        }
+    }
+
     pub fn filter(&self) -> &AttachmentSearchFilter {
         &self.filter
     }
