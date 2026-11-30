@@ -35,9 +35,17 @@ const DROPPED_ELEMENTS: &[&str] = &[
     "script", "noscript", "template", "button", "input", "select", "textarea",
 ];
 
+/// Nesting beyond this is never real mail; parsing it costs quadratic
+/// time and the render tree is walked recursively.
+const MAX_NESTING: usize = 1_000;
+const TOO_DEEP: &str = "[This email's HTML is nested too deeply to show as text.]";
+
 /// Converts an HTML body to plain text: hidden content, images and
 /// markup are dropped, links become `text (url)`.
 pub fn html_to_safe_text(html: &str) -> String {
+    if nesting_depth(html) > MAX_NESTING {
+        return TOO_DEEP.to_string();
+    }
     let html = terminate_css_declarations(html);
     let rendered = panic::catch_unwind(move || {
         let config = html2text::config::with_decorator(LinkTextDecorator::default())
@@ -85,11 +93,39 @@ fn terminate_css_declarations(html: &str) -> String {
         .into_owned()
 }
 
-fn remove_hidden(node: &Handle) {
-    node.children.borrow_mut().retain(|child| !is_hidden(child));
-    let children = node.children.borrow().clone();
-    for child in &children {
-        remove_hidden(child);
+/// An upper estimate of how deep `html` nests: open tags minus closed
+/// ones, ignoring void elements and those whose end tag is optional.
+fn nesting_depth(html: &str) -> usize {
+    static TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"<(/?)([a-zA-Z][a-zA-Z0-9-]*)[^>]*?(/?)>").expect("valid regex")
+    });
+    const NOT_NESTING: &[&str] = &[
+        "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source",
+        "track", "wbr", "p", "li", "dt", "dd", "tr", "td", "th", "thead", "tbody", "tfoot",
+        "option", "optgroup", "rp", "rt", "colgroup", "caption", "html", "head", "body",
+    ];
+    let mut depth = 0usize;
+    let mut max = 0;
+    for c in TAG_RE.captures_iter(html) {
+        let name = c[2].to_ascii_lowercase();
+        if NOT_NESTING.contains(&name.as_str()) || &c[3] == "/" {
+            continue;
+        }
+        if &c[1] == "/" {
+            depth = depth.saturating_sub(1);
+        } else {
+            depth += 1;
+            max = max.max(depth);
+        }
+    }
+    max
+}
+
+fn remove_hidden(root: &Handle) {
+    let mut pending = vec![root.clone()];
+    while let Some(node) = pending.pop() {
+        node.children.borrow_mut().retain(|child| !is_hidden(child));
+        pending.extend(node.children.borrow().iter().cloned());
     }
 }
 
@@ -457,6 +493,30 @@ pub fn snippet(text: &str, max_chars: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deeply_nested_html_does_not_overflow_the_stack() {
+        // 2 MiB is the stack of tokio's blocking threads, where MCP tools run.
+        let html = format!(
+            "<p>Top</p>{}deep{}",
+            "<div>".repeat(100_000),
+            "</div>".repeat(100_000)
+        );
+        let text = std::thread::Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(move || html_to_safe_text(&html))
+            .unwrap()
+            .join()
+            .unwrap();
+        assert_eq!(text, TOO_DEEP);
+
+        let html = format!(
+            "{}normal nesting{}",
+            "<div>".repeat(50),
+            "</div>".repeat(50)
+        );
+        assert_eq!(html_to_safe_text(&html), "normal nesting");
+    }
 
     #[test]
     fn hidden_html_content_is_dropped() {
