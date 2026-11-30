@@ -2,6 +2,45 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.15.10](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.10) - 2026-11-30
+
+### 🐛 Bug Fixes
+
+- *(deps)* Reject unusable HMAC client secret under jsonwebtoken 12 - ([a5b1cd6](https://git.teccave.de/tecbeat/mailboxd/commit/a5b1cd6943625246c487f193a95d6d50c95dfd5b))
+- *(deps)* Bind redb 5 lookup guard before the read table is dropped - ([d8ef6a0](https://git.teccave.de/tecbeat/mailboxd/commit/d8ef6a070f6e75f784ff841b93dda6c909120e08))
+- *(deps)* Update rust crate jsonwebtoken to v12 - ([2f68478](https://git.teccave.de/tecbeat/mailboxd/commit/2f68478c18f6d8da2af2018c90c4fb81e8501676))
+- *(deps)* Update rust crate redb to v5 - ([ca374e3](https://git.teccave.de/tecbeat/mailboxd/commit/ca374e3e20a4bd318cd291a3acb1c18404237315))
+- *(deps)* Update dependency @testing-library/jest-dom to v8 - ([dfe5f8a](https://git.teccave.de/tecbeat/mailboxd/commit/dfe5f8a9e00190ac3fd3200d376da9adc263fdbb))
+
+### 🧪 Testing
+
+- *(blob)* Open index written by redb 4.2 - ([0cb6637](https://git.teccave.de/tecbeat/mailboxd/commit/0cb663775e2e2f1e486401a6ceb314d7695e98a6))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(deps)* Regenerate lockfile after renovate fold-in - ([5e4f9d8](https://git.teccave.de/tecbeat/mailboxd/commit/5e4f9d810baf4849b19681f8dd59dcfc37961bf9))
+
+## [1.15.9](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.9) - 2026-11-30
+
+### 🐛 Bug Fixes
+
+- *(blob)* Read Bichon 2.1+ blob metadata (meta.bin v3) - ([4544a2c](https://git.teccave.de/tecbeat/mailboxd/commit/4544a2c424abcda024a60b3aec83e4f355782d28))
+- *(deps)* Update playwright to v1.65.1 - ([3614fef](https://git.teccave.de/tecbeat/mailboxd/commit/3614fefc57dbf63eacd35a27cfff36d9bdcf11bb))
+- *(deps)* Update dependency eslint to v10.16.0 - ([ada6048](https://git.teccave.de/tecbeat/mailboxd/commit/ada604819c03ef221a583dc19a8b760b737e44e7))
+- *(deps)* Update vitest monorepo to v5.1.2 - ([f9818df](https://git.teccave.de/tecbeat/mailboxd/commit/f9818df5c3b362f23872b9bcc2a9f16b73d0c54b))
+- *(deps)* Update dependency typescript-eslint to v8.74.0 - ([e82a0a4](https://git.teccave.de/tecbeat/mailboxd/commit/e82a0a49f7f4612d71921613ab44350341b62bcd))
+- *(deps)* Update dependency @types/react to v19.3.3 - ([51ab7c8](https://git.teccave.de/tecbeat/mailboxd/commit/51ab7c8ff77bbd9685087a1b20a53377f56ed0d6))
+- *(deps)* Update dependency @tanstack/router-plugin to v1.170.0 - ([bfd53d9](https://git.teccave.de/tecbeat/mailboxd/commit/bfd53d97815a91f7e2cc9b8de164b1221db13866))
+- *(deps)* Update all non-major dependencies - ([917827d](https://git.teccave.de/tecbeat/mailboxd/commit/917827d080847e31154310ead0baba0881de6aa2))
+
+### 📚 Documentation
+
+- Describe Bichon compatibility and rollback accurately - ([909488b](https://git.teccave.de/tecbeat/mailboxd/commit/909488b5f6f5719b6428bf9c02799300c6afff40))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(deps)* Regenerate lockfile after renovate fold-in - ([ea99cd4](https://git.teccave.de/tecbeat/mailboxd/commit/ea99cd48dcb37103b74c3eac19ab456ffd917185))
+
 ## [1.15.8](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.8) - 2026-11-28
 
 ### 🐛 Bug Fixes
