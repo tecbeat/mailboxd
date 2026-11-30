@@ -26,6 +26,7 @@ use mailboxd_core::error::code::ErrorCode;
 use mailboxd_core::ext::event_bus::{emit, Event};
 use mailboxd_core::raise_error;
 use mailboxd_core::settings::cli::SETTINGS;
+use mailboxd_core::settings::mcp::{McpSettings, McpSettingsUpdate, McpStatus};
 use mailboxd_core::settings::proxy::{Proxy, ProxyTestResult};
 use mailboxd_core::settings::SystemConfigurations;
 use mailboxd_core::users::permissions::Permission;
@@ -174,5 +175,37 @@ impl SystemApi {
         context.require_permission(None, Permission::ROOT)?;
         let config: SystemConfigurations = SystemConfigurations::from(&*SETTINGS);
         Ok(Json(config))
+    }
+
+    /// Get the MCP endpoint state. Requires root permission.
+    #[oai(
+        method = "get",
+        path = "/mcp-settings",
+        operation_id = "get_mcp_settings"
+    )]
+    async fn get_mcp_settings(&self, context: WrappedContext) -> ApiResult<Json<McpStatus>> {
+        context.require_permission(None, Permission::ROOT)?;
+        Ok(Json(McpSettings::status()?))
+    }
+
+    /// Turn the MCP endpoint on or off. Requires root permission; refused
+    /// while `MAILBOXD_MCP_ENABLED` is set.
+    #[oai(
+        method = "put",
+        path = "/mcp-settings",
+        operation_id = "update_mcp_settings"
+    )]
+    async fn update_mcp_settings(
+        &self,
+        payload: Json<McpSettingsUpdate>,
+        context: WrappedContext,
+    ) -> ApiResult<Json<McpStatus>> {
+        context.require_permission(None, Permission::ROOT)?;
+        let status = McpSettings::set_enabled(payload.0.enabled)?;
+        emit(Event::SettingsChanged {
+            key: format!("mcp.enabled:{}", status.enabled),
+            user: context.user.username.clone(),
+        });
+        Ok(Json(status))
     }
 }
