@@ -15,23 +15,20 @@ include:
       when: never
     - when: on_success
 
-# Shared setup for the Rust jobs. Everything fetched from the internet (apt
-# indexes and packages, crates) lives inside the project dir so the runner
-# cache can keep it: apt and the crate registry use stable keys and only
-# fetch what changed, while `target` is keyed by Cargo.lock.
+# Shared setup for the Rust jobs. The full (non-slim) Rust image already
+# ships git, pkg-config, libssl-dev and curl: installing them with apt took
+# over ten minutes on the runner's slow disk. Crates live inside the project
+# dir so the runner cache can keep them: the registry uses a stable key and
+# only fetches what changed, while `target` is keyed by Cargo.lock.
 .rust_job:
   extends: .skip_on_default_branch
   stage: unittest
-  image: rust:1.100.1-slim-bookworm@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc
+  image: rust:1.100.1-bookworm@sha256:49b7b30d7c9511319995d1d5f6ad7a1859588064d6d8cb67dac487c548d71d86
   variables:
     CARGO_HOME: ${CI_PROJECT_DIR}/.cargo
     CARGO_TERM_COLOR: always
     CARGO_INCREMENTAL: "0"
-    APT_OPTS: -o Dir::State::Lists=${CI_PROJECT_DIR}/.apt/lists -o Dir::Cache::Archives=${CI_PROJECT_DIR}/.apt/archives
   cache:
-    - key: apt-bookworm
-      paths:
-        - .apt
     - key: cargo-registry
       paths:
         - .cargo/registry/cache
@@ -43,10 +40,6 @@ include:
         prefix: cargo-target
       paths:
         - target
-  before_script:
-    - mkdir -p .apt/lists/partial .apt/archives/partial
-    - apt-get $APT_OPTS update
-    - apt-get $APT_OPTS install -y --no-install-recommends pkg-config libssl-dev ca-certificates git
   tags:
     - teccave
 
@@ -58,7 +51,6 @@ include:
 .llvm_cov:
   before_script:
     - rustup component add llvm-tools-preview
-    - apt-get $APT_OPTS install -y --no-install-recommends curl
     - curl -fsSL -o /tmp/cargo-llvm-cov.tar.gz "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.1/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz"
     - echo "b3f68e625481fed9b16444174f3fa5ebcdbde4a1878803a35eabe2dcefcdc41a  /tmp/cargo-llvm-cov.tar.gz" | sha256sum -c -
     - tar -xzf /tmp/cargo-llvm-cov.tar.gz -C /usr/local/bin cargo-llvm-cov
@@ -73,14 +65,32 @@ cargo_test:
     MAILBOXD_ROOT_DIR: /tmp/mailboxd-test
     MAILBOXD_ENCRYPT_PASSWORD: ci-test-password
   before_script:
-    - !reference [.rust_job, before_script]
     - !reference [.llvm_cov, before_script]
     - mkdir -p "$MAILBOXD_ROOT_DIR" coverage
+    # Profiles of earlier runs come back with the target cache.
+    - find target/llvm-cov-target -maxdepth 1 -name '*.profraw' -delete 2>/dev/null || true
   script:
     # Disable the `embed-web` feature on the server crate so the frontend
     # (pnpm/node) is not required for unit tests. The feature is exercised
     # separately by `test_build_image`, which builds the full container.
-    - cargo llvm-cov --workspace --locked --no-default-features --no-report
+    #
+    # The storage crates' crash and stress suites mostly wait on fsync, and
+    # cargo runs test binaries one after another, so they run next to the
+    # rest of the workspace. Cargo's build lock serialises the compile; the
+    # report below merges the profiles of all three.
+    - |
+      cov() { cargo llvm-cov --locked --no-default-features --no-report "$@"; }
+      cov --workspace --exclude-from-test mailboxd-memdb --exclude-from-test mailboxd-blob > /tmp/test-rest.log 2>&1 & rest=$!
+      cov -p mailboxd-memdb > /tmp/test-memdb.log 2>&1 & memdb=$!
+      cov -p mailboxd-blob > /tmp/test-blob.log 2>&1 & blob=$!
+      status=0
+      for suite in rest:$rest memdb:$memdb blob:$blob; do
+        name=${suite%%:*}
+        if wait "${suite#*:}"; then result=passed; else result=FAILED; status=1; fi
+        echo "=== $name: $result ==="
+        cat "/tmp/test-$name.log"
+      done
+      exit $status
     - cargo llvm-cov report --cobertura --output-path coverage/rust-cobertura.xml
     - cargo llvm-cov report --summary-only
   coverage: '/^TOTAL(?:\s+\d+\s+\d+\s+[\d.]+%){2}\s+\d+\s+\d+\s+([\d.]+)%/'
@@ -105,10 +115,6 @@ migration_tests:
   needs:
     - cargo_test
   cache:
-    - key: apt-bookworm
-      paths:
-        - .apt
-      policy: pull
     - key: cargo-registry
       paths:
         - .cargo/registry/cache
@@ -123,7 +129,6 @@ migration_tests:
         - target
       policy: pull
   before_script:
-    - !reference [.rust_job, before_script]
     - !reference [.llvm_cov, before_script]
   # Run through cargo-llvm-cov without a report so the instrumented build
   # from cargo_test is reused instead of compiling the workspace again.
