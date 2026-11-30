@@ -146,16 +146,14 @@ impl IndexStore {
             .open_table(INDEX_TABLE)
             .map_err(|e| crate::error::Error::IndexDb(format!("open table: {}", e)))?;
 
-        match table
+        let record = match table
             .get(key)
             .map_err(|e| crate::error::Error::IndexDb(format!("get: {}", e)))?
         {
-            Some(guard) => {
-                let record = IndexRecord::decode(&guard.value().0)?;
-                Ok(if record.is_tombstone() { None } else { Some(record) })
-            }
-            None => Ok(None),
-        }
+            Some(guard) => Some(IndexRecord::decode(&guard.value().0)?),
+            None => None,
+        };
+        Ok(record.filter(|r| !r.is_tombstone()))
     }
 
     /// Check whether a key exists (non-tombstone) in the store.
