@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.15.11](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.11) - 2026-12-01
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update all non-major dependencies - ([555a2a0](https://git.teccave.de/tecbeat/mailboxd/commit/555a2a00393c609c54c25c101101b09f3a108e0b))
+
 ## [1.15.10](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.10) - 2026-11-30
 
 ### 🐛 Bug Fixes
