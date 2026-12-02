@@ -109,10 +109,92 @@ async fn call(token: &str, tool: &str, arguments: Value) -> (bool, Value) {
     assert_eq!(result["resultType"], "complete", "{tool}: {body}");
     let is_error = result["isError"].as_bool().unwrap_or(false);
     if is_error {
+        assert!(
+            result.get("structuredContent").is_none(),
+            "{tool}: errors carry text only: {body}"
+        );
         (true, result["content"][0]["text"].clone())
     } else {
-        (false, result["structuredContent"].clone())
+        let structured = result["structuredContent"].clone();
+        assert_eq!(
+            result["content"][0]["text"]
+                .as_str()
+                .and_then(|text| serde_json::from_str::<Value>(text).ok()),
+            Some(structured.clone()),
+            "{tool}: the text block mirrors structuredContent"
+        );
+        let schema = &output_schemas(token).await[tool];
+        if let Err(problem) = conforms(schema, &structured, "$") {
+            panic!("{tool}: {problem} in {structured}");
+        }
+        (false, structured)
     }
+}
+
+/// `outputSchema` of every tool, from `tools/list`.
+async fn output_schemas(token: &str) -> &'static HashMap<String, Value> {
+    static SCHEMAS: OnceCell<HashMap<String, Value>> = OnceCell::const_new();
+    SCHEMAS
+        .get_or_init(|| async {
+            let (_, body) = send(token, &request("tools/list", json!({}))).await;
+            body["result"]["tools"]
+                .as_array()
+                .expect("tools/list works")
+                .iter()
+                .map(|t| {
+                    (
+                        t["name"].as_str().unwrap().to_string(),
+                        t["outputSchema"].clone(),
+                    )
+                })
+                .collect()
+        })
+        .await
+}
+
+/// Checks the JSON Schema subset the output schemas use. Stricter than the
+/// schema itself: a property it does not declare fails, so the schemas
+/// cannot fall behind the results.
+fn conforms(schema: &Value, value: &Value, path: &str) -> Result<(), String> {
+    let kind = schema["type"]
+        .as_str()
+        .ok_or(format!("{path}: schema has no type"))?;
+    let fits = match kind {
+        "object" => value.is_object(),
+        "array" => value.is_array(),
+        "string" => value.is_string(),
+        "integer" => value.is_u64() || value.is_i64(),
+        "boolean" => value.is_boolean(),
+        other => return Err(format!("{path}: unexpected schema type {other}")),
+    };
+    if !fits {
+        return Err(format!("{path}: {value} is not a {kind}"));
+    }
+    if let Some(min) = schema["minimum"].as_i64() {
+        if value.as_i64().is_some_and(|v| v < min) {
+            return Err(format!("{path}: {value} is below {min}"));
+        }
+    }
+    if let Value::Object(map) = value {
+        for key in schema["required"].as_array().into_iter().flatten() {
+            let key = key.as_str().unwrap();
+            if !map.contains_key(key) {
+                return Err(format!("{path}: missing required {key}"));
+            }
+        }
+        for (key, field) in map {
+            let declared = schema["properties"]
+                .get(key)
+                .ok_or(format!("{path}: undeclared property {key}"))?;
+            conforms(declared, field, &format!("{path}.{key}"))?;
+        }
+    }
+    if let Value::Array(items) = value {
+        for (i, item) in items.iter().enumerate() {
+            conforms(&schema["items"], item, &format!("{path}[{i}]"))?;
+        }
+    }
+    Ok(())
 }
 
 async fn ok(token: &str, tool: &str, arguments: Value) -> Value {
@@ -877,6 +959,7 @@ async fn discovery_and_tool_list_carry_the_required_result_fields() {
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || "_.-".contains(c)));
         assert_eq!(tool["inputSchema"]["type"], "object", "{name}");
+        assert_eq!(tool["outputSchema"]["type"], "object", "{name}");
         let writes = name.ends_with("_tags") && name != "list_tags";
         assert_eq!(
             tool["annotations"]["readOnlyHint"],

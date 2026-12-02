@@ -63,6 +63,9 @@ struct Tool {
     title: &'static str,
     description: &'static str,
     schema: fn() -> Value,
+    /// The shape of `structuredContent`. Fields that may be empty are
+    /// left out of results, so only always-present ones are required.
+    output: fn() -> Value,
     writes: bool,
 }
 
@@ -72,6 +75,7 @@ const TOOLS: &[Tool] = &[
         title: "List accounts",
         description: "Mail accounts you can read, with their ids.",
         schema: || object(json!({}), &[]),
+        output: || record(json!({ "accounts": list(record(json!({ "id": int(), "email": string(), "name": string() }), &["id"])) }), &["accounts"]),
         writes: false,
     },
     Tool {
@@ -79,6 +83,7 @@ const TOOLS: &[Tool] = &[
         title: "List mailboxes",
         description: "Folders of one account, with message counts.",
         schema: || object(json!({ "account_id": id_schema("Account id from list_accounts") }), &["account_id"]),
+        output: || record(json!({ "mailboxes": list(record(json!({ "id": int(), "name": string(), "messages": int() }), &["id"])) }), &["mailboxes"]),
         writes: false,
     },
     Tool {
@@ -86,6 +91,7 @@ const TOOLS: &[Tool] = &[
         title: "List tags",
         description: "Tags in use, with email counts.",
         schema: || object(json!({ "account_id": id_schema("Limit to one account") }), &[]),
+        output: || record(json!({ "tags": list(record(json!({ "tag": string(), "count": int() }), &["tag", "count"])) }), &["tags"]),
         writes: false,
     },
     Tool {
@@ -112,6 +118,7 @@ const TOOLS: &[Tool] = &[
                 &[],
             )
         },
+        output: || page("items", record(json!({ "id": string(), "account_id": int(), "thread_id": string(), "date": date_time(), "from": string(), "subject": string(), "snippet": string(), "tags": list(string()), "attachments": int() }), &["id", "account_id"])),
         writes: false,
     },
     Tool {
@@ -129,6 +136,7 @@ const TOOLS: &[Tool] = &[
                 &["account_id", "email_id"],
             )
         },
+        output: read_output,
         writes: false,
     },
     Tool {
@@ -146,6 +154,7 @@ const TOOLS: &[Tool] = &[
                 &["account_id", "thread_id"],
             )
         },
+        output: || page("messages", record(json!({ "id": string(), "date": date_time(), "from": string(), "to": list(string()), "subject": string(), "text": string(), "attachments": int() }), &["id"])),
         writes: false,
     },
     Tool {
@@ -169,6 +178,7 @@ const TOOLS: &[Tool] = &[
                 &[],
             )
         },
+        output: || page("items", record(json!({ "id": string(), "email_id": string(), "account_id": int(), "name": string(), "type": string(), "size": int(), "date": date_time(), "from": string(), "subject": string() }), &["id", "email_id", "account_id"])),
         writes: false,
     },
     Tool {
@@ -186,6 +196,7 @@ const TOOLS: &[Tool] = &[
                 &[],
             )
         },
+        output: || record(json!({ "senders": list(record(json!({ "sender": string(), "count": int() }), &["count"])) }), &["senders"]),
         writes: false,
     },
     Tool {
@@ -193,6 +204,7 @@ const TOOLS: &[Tool] = &[
         title: "Archive statistics",
         description: "Email and attachment counts, total size, emails per account and per day (last 30 days).",
         schema: || object(json!({ "account_id": id_schema("Limit to one account") }), &[]),
+        output: archive_stats_output,
         writes: false,
     },
     Tool {
@@ -200,6 +212,7 @@ const TOOLS: &[Tool] = &[
         title: "Add tags",
         description: "Adds tags to emails. Needs data:manage on the account.",
         schema: tag_schema,
+        output: tag_output,
         writes: true,
     },
     Tool {
@@ -207,6 +220,7 @@ const TOOLS: &[Tool] = &[
         title: "Remove tags",
         description: "Removes tags from emails. Needs data:manage on the account.",
         schema: tag_schema,
+        output: tag_output,
         writes: true,
     },
 ];
@@ -254,6 +268,96 @@ fn tag_schema() -> Value {
     )
 }
 
+/// An object in an output schema. Unlike input schemas it allows more
+/// properties, so a newer server does not break a client.
+fn record(properties: Value, required: &[&str]) -> Value {
+    json!({ "type": "object", "properties": properties, "required": required })
+}
+
+fn list(items: Value) -> Value {
+    json!({ "type": "array", "items": items })
+}
+
+fn string() -> Value {
+    json!({ "type": "string" })
+}
+
+fn int() -> Value {
+    json!({ "type": "integer", "minimum": 0 })
+}
+
+fn date_time() -> Value {
+    json!({ "type": "string", "format": "date-time" })
+}
+
+/// The result of [`paged`].
+fn page(key: &str, item: Value) -> Value {
+    let mut properties = json!({
+        "total": int(),
+        "next_offset": { "type": "integer", "minimum": 0, "description": "Pass as offset to get the next page" },
+        "note": string(),
+    });
+    properties[key] = list(item);
+    record(properties, &["total", key])
+}
+
+/// One sender in `from`, any number of recipients in `to` and `cc`.
+fn read_output() -> Value {
+    record(
+        json!({
+            "id": string(),
+            "account_id": int(),
+            "thread_id": string(),
+            "mailbox": string(),
+            "date": date_time(),
+            "from": string(),
+            "to": list(string()),
+            "cc": list(string()),
+            "subject": string(),
+            "tags": list(string()),
+            "text": string(),
+            "signature_removed": { "type": "boolean" },
+            "quoted": string(),
+            "attachments": list(record(json!({ "id": string(), "name": string(), "type": string(), "size": int() }), &["id"])),
+            "next_offset": { "type": "integer", "minimum": 0, "description": "Pass as offset to read on" },
+            "note": string(),
+            "headers": string(),
+            "html": string(),
+        }),
+        &["id", "account_id", "to", "cc", "tags", "attachments"],
+    )
+}
+
+fn archive_stats_output() -> Value {
+    record(
+        json!({
+            "accounts": int(),
+            "emails": int(),
+            "attachments": int(),
+            "total_size_bytes": int(),
+            "emails_with_attachments": int(),
+            "top_accounts": list(record(json!({ "account_id": int(), "email": string(), "emails": int() }), &["emails"])),
+            "last_30_days": list(record(json!({ "date": { "type": "string", "format": "date" }, "count": int() }), &["count"])),
+        }),
+        &[
+            "accounts",
+            "emails",
+            "attachments",
+            "total_size_bytes",
+            "emails_with_attachments",
+            "top_accounts",
+            "last_30_days",
+        ],
+    )
+}
+
+fn tag_output() -> Value {
+    record(
+        json!({ "updated": int(), "tags": list(string()) }),
+        &["updated", "tags"],
+    )
+}
+
 pub fn definitions() -> Vec<Value> {
     TOOLS
         .iter()
@@ -263,6 +367,7 @@ pub fn definitions() -> Vec<Value> {
                 "title": tool.title,
                 "description": tool.description,
                 "inputSchema": (tool.schema)(),
+                "outputSchema": (tool.output)(),
                 "annotations": {
                     "title": tool.title,
                     "readOnlyHint": !tool.writes,
