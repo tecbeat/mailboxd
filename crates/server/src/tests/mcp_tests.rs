@@ -943,10 +943,34 @@ async fn accounts_and_search_are_limited_to_readable_accounts() {
         "data:read is checked per account: {found}"
     );
     let accounts = ok(&f.no_read, "list_accounts", json!({})).await;
-    assert!(
-        accounts.get("accounts").is_none_or(|a| a == &json!([])),
-        "{accounts}"
-    );
+    assert_eq!(accounts, json!({ "accounts": [] }));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn empty_results_have_the_shape_of_full_ones() {
+    let f = fixture().await;
+    let _mcp = with_mcp(true).await;
+    let empty_page = json!({ "total": 0, "items": [] });
+    for (tool, expected) in [
+        ("list_tags", json!({ "tags": [] })),
+        ("search_emails", empty_page.clone()),
+        ("search_attachments", empty_page),
+        ("sender_stats", json!({ "senders": [] })),
+        (
+            "archive_stats",
+            json!({
+                "accounts": 0,
+                "emails": 0,
+                "attachments": 0,
+                "total_size_bytes": 0,
+                "emails_with_attachments": 0,
+                "top_accounts": [],
+                "last_30_days": [],
+            }),
+        ),
+    ] {
+        assert_eq!(ok(&f.no_read, tool, json!({})).await, expected, "{tool}");
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -18,7 +18,7 @@
 
 //! MCP tools: read-only archive access plus tagging. Every call checks
 //! the caller's permissions per account, like the REST API, and returns
-//! compact JSON with empty fields left out.
+//! compact JSON: empty fields are left out, top-level lists always stay.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock, Mutex};
@@ -360,7 +360,7 @@ pub async fn call(name: &str, arguments: Value, context: &ClientContext) -> Valu
     });
     match outcome {
         Ok(value) => {
-            let value = prune(value).unwrap_or_else(|| json!({}));
+            let value = prune_result(value);
             json!({
                 "content": [{ "type": "text", "text": value.to_string() }],
                 "structuredContent": value,
@@ -517,6 +517,25 @@ fn prune(value: Value) -> Option<Value> {
     }
 }
 
+/// [`prune`] for a whole result, except that its top-level lists stay even
+/// when empty: an empty answer has the same shape as a full one.
+fn prune_result(value: Value) -> Value {
+    let Value::Object(map) = value else {
+        return prune(value).unwrap_or_else(|| json!({}));
+    };
+    Value::Object(
+        map.into_iter()
+            .filter_map(|(key, value)| match value {
+                Value::Array(items) => Some((
+                    key,
+                    Value::Array(items.into_iter().filter_map(prune).collect()),
+                )),
+                value => prune(value).map(|value| (key, value)),
+            })
+            .collect(),
+    )
+}
+
 /// Cuts `text` to `max` characters, marking the cut.
 fn cap_chars(text: &str, max: usize) -> String {
     if text.chars().count() <= max {
@@ -643,7 +662,7 @@ struct OptionalAccount {
 fn list_tags(args: OptionalAccount, context: &ClientContext) -> ToolResult {
     let accounts = scope(context, args.account_id)?;
     if accounts.is_empty() {
-        return Ok(json!({}));
+        return Ok(json!({ "tags": [] }));
     }
     let tags: Vec<Value> = ENVELOPE_MANAGER
         .get_all_tags(Some(accounts))
@@ -697,7 +716,7 @@ fn search_emails(args: SearchEmailsArgs, context: &ClientContext) -> ToolResult 
     let offset = offset_of(args.offset)?;
     let limit = limit_of(args.limit, 20, 50);
     if accounts.is_empty() {
-        return Ok(json!({ "total": 0 }));
+        return Ok(paged("items", Vec::new(), 0, offset));
     }
     let filter = EmailSearchFilter {
         text: non_empty(args.query),
@@ -798,7 +817,7 @@ fn read(args: ReadEmailArgs, context: &ClientContext) -> ToolResult {
         "to": clean_all(&e.to),
         "cc": clean_all(&e.cc),
         "subject": clean(&e.subject),
-        "tags": e.tags,
+        "tags": e.tags.clone().unwrap_or_default(),
         "text": text,
         "signature_removed": email.text.signature_removed.then_some(true),
         "attachments": email.attachments.iter().map(|a| json!({
@@ -895,7 +914,7 @@ fn search_attachments(args: SearchAttachmentsArgs, context: &ClientContext) -> T
     let offset = offset_of(args.offset)?;
     let limit = limit_of(args.limit, 20, 100);
     if accounts.is_empty() {
-        return Ok(json!({ "total": 0 }));
+        return Ok(paged("items", Vec::new(), 0, offset));
     }
     let filter = AttachmentSearchFilter {
         text: non_empty(args.query),
@@ -960,7 +979,15 @@ fn sender_stats(args: SenderStatsArgs, context: &ClientContext) -> ToolResult {
 fn archive_stats(args: OptionalAccount, context: &ClientContext) -> ToolResult {
     let accounts = scope(context, args.account_id)?;
     if accounts.is_empty() {
-        return Ok(json!({ "accounts": 0, "emails": 0 }));
+        return Ok(json!({
+            "accounts": 0,
+            "emails": 0,
+            "attachments": 0,
+            "total_size_bytes": 0,
+            "emails_with_attachments": 0,
+            "top_accounts": [],
+            "last_30_days": [],
+        }));
     }
     let ids = Some(accounts.clone());
     let stats = ENVELOPE_MANAGER
@@ -1074,6 +1101,16 @@ mod tests {
         assert_eq!(
             prune(value),
             Some(json!({ "e": 0, "f": false, "g": ["x"] }))
+        );
+    }
+
+    #[test]
+    fn a_result_keeps_its_top_level_lists_when_empty() {
+        let value = json!({ "total": 0, "items": [], "note": "", "nested": { "list": [] } });
+        assert_eq!(prune_result(value), json!({ "total": 0, "items": [] }));
+        assert_eq!(
+            prune_result(json!({ "items": [{ "id": "a", "tags": [] }] })),
+            json!({ "items": [{ "id": "a" }] })
         );
     }
 
