@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.15.12](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.12) - 2026-12-02
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update node.js to 0b8e30c - ([3c4f9d2](https://git.teccave.de/tecbeat/mailboxd/commit/3c4f9d28a0fef58ca5da5094f6dfd7340da9a565))
+
 ## [1.15.11](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.11) - 2026-12-01
 
 ### 🐛 Bug Fixes
