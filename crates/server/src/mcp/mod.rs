@@ -16,7 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-//! Built-in MCP (Model Context Protocol) endpoint, revision 2026-07-28.
+//! Built-in MCP (Model Context Protocol) endpoint, revision 2026-07-28,
+//! plus the `initialize`-based revisions 2025-03-26 to 2025-11-25 for
+//! clients that do not speak per-request metadata yet ("dual-era").
 //!
 //! Stateless Streamable HTTP: every POST is one JSON-RPC message that is
 //! authenticated on its own (API token in the `Authorization` header,
@@ -50,7 +52,11 @@ use serde_json::{json, Map, Value};
 use crate::common::auth::enforce_access_control;
 
 pub const PROTOCOL_VERSION: &str = "2026-07-28";
-const SUPPORTED_VERSIONS: &[&str] = &[PROTOCOL_VERSION];
+const MODERN_VERSIONS: &[&str] = &[PROTOCOL_VERSION];
+/// Newest first: `initialize` falls back to the first entry.
+pub const LEGACY_VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26"];
+/// https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http#protocol-version-header
+const HEADERLESS_VERSION: &str = "2025-03-26";
 const MAX_BODY_BYTES: usize = 256 * 1024;
 /// Sustained MCP requests per user: a burst of 60, one more per second.
 const MCP_RATE_LIMIT: RateLimit = RateLimit {
@@ -106,7 +112,7 @@ impl Endpoint for McpEndpoint {
         if !accepts_json(req.headers()) {
             return Ok(http_error(
                 StatusCode::NOT_ACCEPTABLE,
-                "Accept must allow application/json",
+                "Accept must allow application/json: this server answers every request with a single JSON object, never with an SSE stream",
             ));
         }
         let headers = req.headers().clone();
@@ -309,18 +315,25 @@ async fn handle_message(headers: &HeaderMap, body: &[u8], context: &ClientContex
         }
     };
 
-    if let Err(response) = validate_protocol(headers, method, params, &id) {
-        return response;
-    }
+    let era = match select_era(headers, method, params, &id) {
+        Ok(era) => era,
+        Err(response) => return response,
+    };
 
-    let result = match method {
-        "server/discover" => cacheable(json!({
-            "supportedVersions": SUPPORTED_VERSIONS,
+    let result = match (era, method) {
+        (Era::Legacy, "initialize") => match initialize(params) {
+            Ok(result) => result,
+            Err(message) => {
+                return rpc_error_response(StatusCode::OK, id, INVALID_PARAMS, message, None)
+            }
+        },
+        (Era::Modern, "server/discover") => json!({
+            "supportedVersions": supported_versions(),
             "capabilities": { "tools": {} },
             "instructions": INSTRUCTIONS,
-        })),
-        "tools/list" => cacheable(json!({ "tools": tools::definitions() })),
-        "tools/call" => {
+        }),
+        (_, "tools/list") => json!({ "tools": tools::definitions() }),
+        (_, "tools/call") => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let arguments = match params.get("arguments") {
                 None | Some(Value::Null) => Value::Object(Map::new()),
@@ -346,10 +359,10 @@ async fn handle_message(headers: &HeaderMap, body: &[u8], context: &ClientContex
             }
             tools::call(name, arguments, context).await
         }
-        "ping" => json!({}),
+        (_, "ping") => json!({}),
         _ => {
             return rpc_error_response(
-                StatusCode::NOT_FOUND,
+                era.error_status(StatusCode::NOT_FOUND),
                 id,
                 METHOD_NOT_FOUND,
                 &format!("Method not found: {method}"),
@@ -357,16 +370,50 @@ async fn handle_message(headers: &HeaderMap, body: &[u8], context: &ClientContex
             )
         }
     };
+    let result = match era {
+        Era::Modern => modern_result(result, matches!(method, "server/discover" | "tools/list")),
+        Era::Legacy => result,
+    };
     rpc_result_response(id, result)
 }
 
-/// Checks the mirrored headers and the per-request `_meta` fields.
-fn validate_protocol(
+/// Which protocol generation a request belongs to.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Era {
+    /// 2026-07-28: version and capabilities in every request's `_meta`.
+    Modern,
+    /// 2025-03-26 to 2025-11-25: `initialize` handshake, no `_meta`.
+    Legacy,
+}
+
+impl Era {
+    /// JSON-RPC errors of the legacy revisions travel with HTTP 200.
+    fn error_status(self, modern: StatusCode) -> StatusCode {
+        match self {
+            Era::Modern => modern,
+            Era::Legacy => StatusCode::OK,
+        }
+    }
+}
+
+fn supported_versions() -> Vec<&'static str> {
+    MODERN_VERSIONS
+        .iter()
+        .chain(LEGACY_VERSIONS)
+        .copied()
+        .collect()
+}
+
+/// Picks the era from how the request is framed and checks its protocol
+/// fields: `initialize` opens a legacy exchange, per-request `_meta` a
+/// modern one, anything else is legacy at the version of its header.
+/// https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#backward-compatibility-with-initialization-based-versions
+fn select_era(
     headers: &HeaderMap,
     method: &str,
     params: &Map<String, Value>,
     id: &Value,
-) -> std::result::Result<(), Response> {
+) -> std::result::Result<Era, Response> {
     let mismatch = |message: String| {
         rpc_error_response(
             StatusCode::BAD_REQUEST,
@@ -376,61 +423,130 @@ fn validate_protocol(
             None,
         )
     };
-    let header_version = header_str(headers, "mcp-protocol-version")
-        .ok_or_else(|| mismatch("Missing MCP-Protocol-Version header".into()))?;
-    let header_method = header_str(headers, "mcp-method")
-        .ok_or_else(|| mismatch("Missing Mcp-Method header".into()))?;
-    if header_method != method {
-        return Err(mismatch(format!(
-            "Mcp-Method header '{header_method}' does not match body method '{method}'"
-        )));
-    }
-    if method == "tools/call" {
-        let raw = header_str(headers, "mcp-name")
-            .ok_or_else(|| mismatch("Missing Mcp-Name header".into()))?;
-        let header_name = decode_header_value(raw)
-            .ok_or_else(|| mismatch("Mcp-Name header has invalid Base64".into()))?;
-        let body_name = params.get("name").and_then(Value::as_str).unwrap_or("");
-        if header_name != body_name {
-            return Err(mismatch(format!(
-                "Mcp-Name header '{header_name}' does not match body name '{body_name}'"
-            )));
-        }
-    }
-
+    let header_version = header_str(headers, "mcp-protocol-version");
     let meta = params.get("_meta").and_then(Value::as_object);
-    let body_version = meta
+    let meta_version = meta
         .and_then(|m| m.get(META_PROTOCOL_VERSION))
         .and_then(Value::as_str);
+
+    if method == "initialize" {
+        check_mirrored_headers(headers, method, params, false).map_err(mismatch)?;
+        return Ok(Era::Legacy);
+    }
+    let Some(meta_version) = meta_version else {
+        let version = header_version.unwrap_or(HEADERLESS_VERSION);
+        if LEGACY_VERSIONS.contains(&version) {
+            check_mirrored_headers(headers, method, params, false).map_err(mismatch)?;
+            return Ok(Era::Legacy);
+        }
+        if MODERN_VERSIONS.contains(&version) {
+            return Err(missing_meta(id));
+        }
+        return Err(unsupported_version(id, version));
+    };
+
+    let header_version =
+        header_version.ok_or_else(|| mismatch("Missing MCP-Protocol-Version header".into()))?;
+    check_mirrored_headers(headers, method, params, true).map_err(mismatch)?;
     let has_capabilities = meta
         .and_then(|m| m.get(META_CLIENT_CAPABILITIES))
         .is_some_and(Value::is_object);
-    let (Some(body_version), true) = (body_version, has_capabilities) else {
-        return Err(rpc_error_response(
-            StatusCode::BAD_REQUEST,
-            id.clone(),
-            INVALID_PARAMS,
-            &format!(
-                "params._meta must contain {META_PROTOCOL_VERSION} and {META_CLIENT_CAPABILITIES}"
-            ),
-            None,
-        ));
-    };
-    if body_version != header_version {
+    if !has_capabilities {
+        return Err(missing_meta(id));
+    }
+    if meta_version != header_version {
         return Err(mismatch(format!(
-            "MCP-Protocol-Version header '{header_version}' does not match _meta value '{body_version}'"
+            "MCP-Protocol-Version header '{header_version}' does not match _meta value '{meta_version}'"
         )));
     }
-    if !SUPPORTED_VERSIONS.contains(&body_version) {
-        return Err(rpc_error_response(
-            StatusCode::BAD_REQUEST,
-            id.clone(),
-            UNSUPPORTED_PROTOCOL_VERSION,
-            &format!("Unsupported protocol version: {body_version}"),
-            Some(json!({ "supported": SUPPORTED_VERSIONS, "requested": body_version })),
+    if !MODERN_VERSIONS.contains(&meta_version) {
+        return Err(unsupported_version(id, meta_version));
+    }
+    Ok(Era::Modern)
+}
+
+/// `Mcp-Method` and `Mcp-Name` must match the body when present; modern
+/// requests must send them.
+fn check_mirrored_headers(
+    headers: &HeaderMap,
+    method: &str,
+    params: &Map<String, Value>,
+    required: bool,
+) -> std::result::Result<(), String> {
+    match header_str(headers, "mcp-method") {
+        Some(header_method) if header_method != method => {
+            return Err(format!(
+                "Mcp-Method header '{header_method}' does not match body method '{method}'"
+            ))
+        }
+        None if required => return Err("Missing Mcp-Method header".into()),
+        _ => {}
+    }
+    if method != "tools/call" {
+        return Ok(());
+    }
+    let Some(raw) = header_str(headers, "mcp-name") else {
+        return if required {
+            Err("Missing Mcp-Name header".into())
+        } else {
+            Ok(())
+        };
+    };
+    let header_name =
+        decode_header_value(raw).ok_or_else(|| "Mcp-Name header has invalid Base64".to_string())?;
+    let body_name = params.get("name").and_then(Value::as_str).unwrap_or("");
+    if header_name != body_name {
+        return Err(format!(
+            "Mcp-Name header '{header_name}' does not match body name '{body_name}'"
         ));
     }
     Ok(())
+}
+
+fn missing_meta(id: &Value) -> Response {
+    rpc_error_response(
+        StatusCode::BAD_REQUEST,
+        id.clone(),
+        INVALID_PARAMS,
+        &format!(
+            "params._meta must contain {META_PROTOCOL_VERSION} and {META_CLIENT_CAPABILITIES}"
+        ),
+        None,
+    )
+}
+
+fn unsupported_version(id: &Value, requested: &str) -> Response {
+    rpc_error_response(
+        StatusCode::BAD_REQUEST,
+        id.clone(),
+        UNSUPPORTED_PROTOCOL_VERSION,
+        &format!("Unsupported protocol version: {requested}"),
+        Some(json!({ "supported": supported_versions(), "requested": requested })),
+    )
+}
+
+/// The legacy handshake. No session is created: every later request is
+/// authenticated and served on its own.
+fn initialize(params: &Map<String, Value>) -> std::result::Result<Value, &'static str> {
+    let requested = params
+        .get("protocolVersion")
+        .and_then(Value::as_str)
+        .ok_or("params.protocolVersion is required")?;
+    let version = LEGACY_VERSIONS
+        .iter()
+        .copied()
+        .find(|v| *v == requested)
+        .unwrap_or(LEGACY_VERSIONS[0]);
+    Ok(json!({
+        "protocolVersion": version,
+        "capabilities": { "tools": {} },
+        "serverInfo": server_info(),
+        "instructions": INSTRUCTIONS,
+    }))
+}
+
+fn server_info() -> Value {
+    json!({ "name": "mailboxd", "version": mailboxd_version!() })
 }
 
 fn header_str<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
@@ -451,23 +567,21 @@ fn decode_header_value(value: &str) -> Option<String> {
     }
 }
 
-/// Results that depend on nothing but the server version.
-fn cacheable(mut result: Value) -> Value {
+/// Adds the result fields of the modern revision. `cacheable` marks
+/// results that depend on nothing but the server version.
+fn modern_result(mut result: Value, cacheable: bool) -> Value {
     if let Value::Object(map) = &mut result {
-        map.insert("ttlMs".into(), json!(300_000));
-        map.insert("cacheScope".into(), json!("private"));
+        map.insert("resultType".into(), json!("complete"));
+        map.insert("_meta".into(), json!({ META_SERVER_INFO: server_info() }));
+        if cacheable {
+            map.insert("ttlMs".into(), json!(300_000));
+            map.insert("cacheScope".into(), json!("private"));
+        }
     }
     result
 }
 
-fn rpc_result_response(id: Value, mut result: Value) -> Response {
-    if let Value::Object(map) = &mut result {
-        map.insert("resultType".into(), json!("complete"));
-        map.insert(
-            "_meta".into(),
-            json!({ META_SERVER_INFO: { "name": "mailboxd", "version": mailboxd_version!() } }),
-        );
-    }
+fn rpc_result_response(id: Value, result: Value) -> Response {
     json_response(
         StatusCode::OK,
         &json!({ "jsonrpc": "2.0", "id": id, "result": result }),

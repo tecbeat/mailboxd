@@ -139,6 +139,8 @@ struct Fixture {
     reader: String,
     /// The reader's WebUI session token.
     reader_webui: String,
+    /// Like the reader, with its own rate limit for the protocol tests.
+    second_reader: String,
     /// Viewer on A, but no mcp:access.
     no_mcp: String,
     /// mcp_user, and a role on A without data:read.
@@ -389,6 +391,12 @@ async fn build_fixture() -> Fixture {
         json!({ account_a.to_string(): DEFAULT_ACCOUNT_VIEWER_ROLE_ID }),
     )
     .await;
+    let (second_reader_id, _) = create_user(
+        "reader2",
+        vec![DEFAULT_MEMBER_ROLE_ID, DEFAULT_MCP_USER_ROLE_ID],
+        json!({ account_a.to_string(): DEFAULT_ACCOUNT_VIEWER_ROLE_ID }),
+    )
+    .await;
     let (no_mcp_id, _) = create_user(
         "nomcp",
         vec![DEFAULT_MEMBER_ROLE_ID],
@@ -423,6 +431,7 @@ async fn build_fixture() -> Fixture {
         admin: api_token_for(admin_id).await,
         reader: api_token_for(reader_id).await,
         reader_webui,
+        second_reader: api_token_for(second_reader_id).await,
         no_mcp: api_token_for(no_mcp_id).await,
         no_read: api_token_for(no_read_id).await,
         tag: format!("/mcp-{run}"),
@@ -632,15 +641,172 @@ async fn per_request_meta_and_versions_are_checked() {
     );
     assert_eq!(
         value["error"]["data"]["supported"],
-        json!([PROTOCOL_VERSION])
+        json!([PROTOCOL_VERSION, "2025-11-25", "2025-06-18", "2025-03-26"])
     );
     assert_eq!(value["error"]["data"]["requested"], json!("2025-06-18"));
 
-    let (status, value) = send(&f.reader, &request("initialize", json!({}))).await;
+    let (status, value) = send(&f.reader, &request("discover", json!({}))).await;
     assert_eq!(
         (status, &value["error"]["code"]),
         (StatusCode::NOT_FOUND, &json!(-32601))
     );
+}
+
+/// A request as a client of the `initialize`-based revisions sends it: no
+/// `_meta`, no `Mcp-Method`/`Mcp-Name`, and the header only from 2025-06-18.
+async fn send_legacy(
+    token: &str,
+    version: Option<&str>,
+    body: &Value,
+) -> (StatusCode, Value, Option<String>) {
+    let cli = mcp_client();
+    let mut req = cli
+        .post("/mcp")
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Accept", "application/json, text/event-stream");
+    if let Some(version) = version {
+        req = req.header("MCP-Protocol-Version", version.to_string());
+    }
+    let resp = req.body_json(body).send().await;
+    let session = resp
+        .0
+        .headers()
+        .get("mcp-session-id")
+        .map(|v| v.to_str().unwrap().to_string());
+    let (status, value) = into_parts(resp).await;
+    (status, value, session)
+}
+
+fn legacy_request(method: &str, params: Value) -> Value {
+    json!({ "jsonrpc": "2.0", "id": 7, "method": method, "params": params })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn legacy_clients_connect_through_initialize() {
+    let f = fixture().await;
+    let _mcp = with_mcp(true).await;
+    let init = |version: &str| {
+        legacy_request(
+            "initialize",
+            json!({
+                "protocolVersion": version,
+                "capabilities": {},
+                "clientInfo": { "name": "legacy-sdk", "version": "1.0.0" },
+            }),
+        )
+    };
+
+    let (status, body, session) = send_legacy(&f.second_reader, None, &init("2025-06-18")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let result = &body["result"];
+    assert_eq!(result["protocolVersion"], "2025-06-18");
+    assert_eq!(result["capabilities"], json!({ "tools": {} }));
+    assert_eq!(result["serverInfo"]["name"], "mailboxd");
+    assert!(result["instructions"].as_str().is_some());
+    assert!(result.get("resultType").is_none(), "{result}");
+    assert_eq!(session, None, "the server stays stateless");
+
+    let (_, body, _) = send_legacy(&f.second_reader, None, &init(PROTOCOL_VERSION)).await;
+    assert_eq!(
+        body["result"]["protocolVersion"], "2025-11-25",
+        "an unknown legacy version gets the newest legacy one"
+    );
+
+    let (status, body, _) = send_legacy(
+        &f.second_reader,
+        None,
+        &legacy_request("initialize", json!({})),
+    )
+    .await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (StatusCode::OK, &json!(-32602))
+    );
+
+    let initialized = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
+    let (status, body, _) = send_legacy(&f.second_reader, Some("2025-06-18"), &initialized).await;
+    assert_eq!((status, body), (StatusCode::ACCEPTED, Value::Null));
+
+    let (status, body, _) = send_legacy(
+        &f.second_reader,
+        Some("2025-06-18"),
+        &legacy_request("tools/list", json!({})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(body["result"]["tools"]
+        .as_array()
+        .is_some_and(|t| !t.is_empty()));
+    assert!(body["result"].get("resultType").is_none());
+    assert!(body["result"].get("ttlMs").is_none());
+
+    let (status, body, _) = send_legacy(
+        &f.second_reader,
+        None,
+        &legacy_request("tools/list", json!({})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "no header means 2025-03-26: {body}");
+
+    let call = legacy_request(
+        "tools/call",
+        json!({ "name": "list_accounts", "arguments": {} }),
+    );
+    let (status, body, _) = send_legacy(&f.second_reader, Some("2025-11-25"), &call).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["result"]["isError"], json!(false));
+    assert!(body["result"]["structuredContent"]["accounts"].is_array());
+
+    let (status, body, _) = send_legacy(
+        &f.second_reader,
+        Some("2024-11-05"),
+        &legacy_request("tools/list", json!({})),
+    )
+    .await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (StatusCode::BAD_REQUEST, &json!(-32022))
+    );
+
+    for method in ["server/discover", "resources/list"] {
+        let (status, body, _) = send_legacy(
+            &f.second_reader,
+            Some("2025-06-18"),
+            &legacy_request(method, json!({})),
+        )
+        .await;
+        assert_eq!(
+            (status, &body["error"]["code"]),
+            (StatusCode::OK, &json!(-32601)),
+            "{method}"
+        );
+    }
+
+    let resp = mcp_client()
+        .post("/mcp")
+        .header("Authorization", format!("Bearer {}", f.second_reader))
+        .header("MCP-Protocol-Version", "2025-06-18")
+        .header("Mcp-Method", "tools/call")
+        .body_json(&legacy_request("tools/list", json!({})))
+        .send()
+        .await;
+    let (status, body) = into_parts(resp).await;
+    assert_eq!(
+        (status, &body["error"]["code"]),
+        (StatusCode::BAD_REQUEST, &json!(-32020)),
+        "mirrored headers must match in every era"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn legacy_requests_need_the_same_authentication() {
+    let f = fixture().await;
+    let _mcp = with_mcp(true).await;
+    let list = legacy_request("tools/list", json!({}));
+    let (status, _, _) = send_legacy(&f.reader_webui, None, &list).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, _, _) = send_legacy(&f.no_mcp, None, &list).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -670,7 +836,10 @@ async fn discovery_and_tool_list_carry_the_required_result_fields() {
     let (status, body) = send(&f.reader, &request("server/discover", json!({}))).await;
     assert_eq!(status, StatusCode::OK);
     let result = &body["result"];
-    assert_eq!(result["supportedVersions"], json!([PROTOCOL_VERSION]));
+    assert_eq!(
+        result["supportedVersions"],
+        json!([PROTOCOL_VERSION, "2025-11-25", "2025-06-18", "2025-03-26"])
+    );
     assert_eq!(result["capabilities"], json!({ "tools": {} }));
     assert_eq!(result["resultType"], "complete");
     assert_eq!(result["cacheScope"], "private");
