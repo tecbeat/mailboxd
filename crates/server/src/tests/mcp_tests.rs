@@ -629,63 +629,69 @@ async fn a_foreign_origin_is_forbidden() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn request_headers_must_mirror_the_body() {
+async fn mirrored_headers_are_optional_but_must_match_the_body() {
     let f = fixture().await;
     let _mcp = with_mcp(true).await;
     let cli = mcp_client();
-    let post = |version: Option<&str>, method: &str, name: Option<&str>| {
+    let post = |version: Option<&str>, method: Option<&str>, name: Option<&str>| {
         let mut req = cli
             .post("/mcp")
-            .header("Authorization", format!("Bearer {}", f.reader))
-            .header("Mcp-Method", method.to_string());
+            .header("Authorization", format!("Bearer {}", f.second_reader));
         if let Some(version) = version {
             req = req.header("MCP-Protocol-Version", version.to_string());
+        }
+        if let Some(method) = method {
+            req = req.header("Mcp-Method", method.to_string());
         }
         if let Some(name) = name {
             req = req.header("Mcp-Name", name.to_string());
         }
         req
     };
-
-    let body = request("tools/list", json!({}));
-    let (status, value) =
-        into_parts(post(None, "tools/list", None).body_json(&body).send().await).await;
-    assert_eq!(
-        (status, &value["error"]["code"]),
-        (StatusCode::BAD_REQUEST, &json!(-32020))
-    );
-
-    let (status, value) = into_parts(
-        post(Some(PROTOCOL_VERSION), "server/discover", None)
-            .body_json(&body)
-            .send()
-            .await,
-    )
-    .await;
-    assert_eq!(
-        (status, &value["error"]["code"]),
-        (StatusCode::BAD_REQUEST, &json!(-32020))
-    );
-
+    let list = request("tools/list", json!({}));
     let call = request(
         "tools/call",
         json!({ "name": "list_accounts", "arguments": {} }),
     );
-    let (status, value) = into_parts(
-        post(Some(PROTOCOL_VERSION), "tools/call", Some("list_tags"))
-            .body_json(&call)
-            .send()
-            .await,
-    )
-    .await;
-    assert_eq!(
-        (status, &value["error"]["code"]),
-        (StatusCode::BAD_REQUEST, &json!(-32020))
-    );
+
+    // The body alone is enough: _meta carries the version.
+    for (body, method, name) in [
+        (&list, None, None),
+        (&list, Some("tools/list"), None),
+        (&call, None, None),
+        (&call, Some("tools/call"), None),
+    ] {
+        let (status, value) =
+            into_parts(post(None, method, name).body_json(body).send().await).await;
+        assert_eq!(status, StatusCode::OK, "{value}");
+        assert_eq!(value["result"]["resultType"], "complete", "{value}");
+    }
+
+    // Headers that are sent must agree with the body: a gateway may route
+    // or authorise on them.
+    for (version, method, name, body) in [
+        (Some("2025-06-18"), Some("tools/list"), None, &list),
+        (Some(PROTOCOL_VERSION), Some("server/discover"), None, &list),
+        (
+            Some(PROTOCOL_VERSION),
+            Some("tools/call"),
+            Some("list_tags"),
+            &call,
+        ),
+        (None, None, Some("list_tags"), &call),
+    ] {
+        let (status, value) =
+            into_parts(post(version, method, name).body_json(body).send().await).await;
+        assert_eq!(
+            (status, &value["error"]["code"]),
+            (StatusCode::BAD_REQUEST, &json!(-32020)),
+            "{version:?} {method:?} {name:?}"
+        );
+    }
 
     let encoded = format!("=?base64?{}?=", STANDARD.encode("list_accounts"));
     let (status, value) = into_parts(
-        post(Some(PROTOCOL_VERSION), "tools/call", Some(&encoded))
+        post(Some(PROTOCOL_VERSION), Some("tools/call"), Some(&encoded))
             .body_json(&call)
             .send()
             .await,
@@ -695,28 +701,49 @@ async fn request_headers_must_mirror_the_body() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn per_request_meta_and_versions_are_checked() {
+async fn per_request_meta_is_optional_and_versions_are_checked() {
     let f = fixture().await;
     let _mcp = with_mcp(true).await;
+    let cli = mcp_client();
+    let post = |version: Option<&str>, body: &Value| {
+        let mut req = cli
+            .post("/mcp")
+            .header("Authorization", format!("Bearer {}", f.second_reader));
+        if let Some(version) = version {
+            req = req.header("MCP-Protocol-Version", version.to_string());
+        }
+        req.body_json(body)
+    };
 
+    // The header alone selects 2026-07-28; capabilities default to none.
     let no_meta = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {} });
-    let (status, value) = send(&f.reader, &no_meta).await;
-    assert_eq!(
-        (status, &value["error"]["code"]),
-        (StatusCode::BAD_REQUEST, &json!(-32602))
-    );
+    let (status, value) = into_parts(post(Some(PROTOCOL_VERSION), &no_meta).send().await).await;
+    assert_eq!(status, StatusCode::OK, "{value}");
+    assert_eq!(value["result"]["resultType"], "complete");
+    assert_eq!(value["result"]["cacheScope"], "private");
+
+    let no_params = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" });
+    let (status, value) = into_parts(post(Some(PROTOCOL_VERSION), &no_params).send().await).await;
+    assert_eq!(status, StatusCode::OK, "{value}");
+
+    let mut no_capabilities = request("tools/list", json!({}));
+    no_capabilities["params"]["_meta"]
+        .as_object_mut()
+        .unwrap()
+        .remove("io.modelcontextprotocol/clientCapabilities");
+    let (status, value) = into_parts(post(None, &no_capabilities).send().await).await;
+    assert_eq!(status, StatusCode::OK, "{value}");
+    assert_eq!(value["result"]["resultType"], "complete");
+
+    // Discovery needs nothing but the method.
+    let discover = json!({ "jsonrpc": "2.0", "id": 1, "method": "server/discover" });
+    let (status, value) = into_parts(post(None, &discover).send().await).await;
+    assert_eq!(status, StatusCode::OK, "{value}");
+    assert_eq!(value["result"]["supportedVersions"][0], PROTOCOL_VERSION);
 
     let mut old = request("tools/list", json!({}));
-    old["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"] = json!("2025-06-18");
-    let resp = mcp_client()
-        .post("/mcp")
-        .header("Authorization", format!("Bearer {}", f.reader))
-        .header("MCP-Protocol-Version", "2025-06-18")
-        .header("Mcp-Method", "tools/list")
-        .body_json(&old)
-        .send()
-        .await;
-    let (status, value) = into_parts(resp).await;
+    old["params"]["_meta"]["io.modelcontextprotocol/protocolVersion"] = json!("2024-11-05");
+    let (status, value) = into_parts(post(None, &old).send().await).await;
     assert_eq!(
         (status, &value["error"]["code"]),
         (StatusCode::BAD_REQUEST, &json!(-32022))
@@ -725,13 +752,59 @@ async fn per_request_meta_and_versions_are_checked() {
         value["error"]["data"]["supported"],
         json!([PROTOCOL_VERSION, "2025-11-25", "2025-06-18", "2025-03-26"])
     );
-    assert_eq!(value["error"]["data"]["requested"], json!("2025-06-18"));
+    assert_eq!(value["error"]["data"]["requested"], json!("2024-11-05"));
 
-    let (status, value) = send(&f.reader, &request("discover", json!({}))).await;
+    let (status, value) = send(&f.second_reader, &request("discover", json!({}))).await;
     assert_eq!(
         (status, &value["error"]["code"]),
         (StatusCode::NOT_FOUND, &json!(-32601))
     );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn clients_that_only_accept_sse_get_one_event() {
+    let f = fixture().await;
+    let _mcp = with_mcp(true).await;
+    let cli = mcp_client();
+    let post = |accept: &str| {
+        cli.post("/mcp")
+            .header("Authorization", format!("Bearer {}", f.second_reader))
+            .header("Accept", accept.to_string())
+            .body_json(&request("tools/list", json!({})))
+    };
+
+    let resp = post("text/event-stream").send().await;
+    assert_eq!(resp.0.status(), StatusCode::OK);
+    let content_type = resp.0.headers()[http::header::CONTENT_TYPE]
+        .to_str()
+        .unwrap()
+        .to_string();
+    assert!(
+        content_type.starts_with("text/event-stream"),
+        "{content_type}"
+    );
+    let text = resp.0.into_body().into_string().await.unwrap();
+    let data = text
+        .strip_prefix("event: message\ndata: ")
+        .and_then(|rest| rest.strip_suffix("\n\n"))
+        .unwrap_or_else(|| panic!("one SSE event expected: {text:?}"));
+    let value: Value = serde_json::from_str(data).unwrap();
+    assert!(value["result"]["tools"].is_array(), "{value}");
+
+    let resp = post("application/json, text/event-stream").send().await;
+    let content_type = resp.0.headers()[http::header::CONTENT_TYPE]
+        .to_str()
+        .unwrap()
+        .to_string();
+    assert!(
+        content_type.starts_with("application/json"),
+        "JSON is preferred: {content_type}"
+    );
+
+    post("text/html")
+        .send()
+        .await
+        .assert_status(StatusCode::NOT_ACCEPTABLE);
 }
 
 /// A request as a client of the `initialize`-based revisions sends it: no
