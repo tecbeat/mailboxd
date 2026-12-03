@@ -2,10 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.15.13](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.13) - 2026-12-03
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update dependency @playwright/test to v1.65.2 - ([a393fa2](https://git.teccave.de/tecbeat/mailboxd/commit/a393fa2e9ffbe75963c4e164e8f30fa4aadbd78f))
+
 ## [1.15.12](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.12) - 2026-12-02
 
 ### 🐛 Bug Fixes
 
+- *(deps)* Update mcr.microsoft.com/playwright docker tag to v1.65.2 - ([834476b](https://git.teccave.de/tecbeat/mailboxd/commit/834476b729a53887b42aad91000dfa81782afb91))
 - *(deps)* Update node.js to 0b8e30c - ([3c4f9d2](https://git.teccave.de/tecbeat/mailboxd/commit/3c4f9d28a0fef58ca5da5094f6dfd7340da9a565))
 
 ## [1.15.11](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.11) - 2026-12-01
