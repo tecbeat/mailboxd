@@ -376,7 +376,7 @@ image_update_test:
 mirror_image:
   extends: .github_mirror
   image:
-    name: ghcr.io/regclient/regctl:v0.11.7-alpine@sha256:e9e208e2420fbf9fd47ae24ad4dd4ac40089bd4ead05c1ecd763c43e24fd55b5
+    name: ghcr.io/regclient/regctl:v0.12.0-alpine@sha256:9e642a78893563b4c1d067b7bd2b633a49159811558028ac96218519eb211a24
     entrypoint: [""]
   needs:
     - job: versioner
@@ -404,7 +404,7 @@ mirror_image:
 # letting the release API create one.
 mirror_release:
   extends: .github_mirror
-  image: hub.teccave.de/images/core:v1.5.0@sha256:5dcd710d6be6f18a0a2ee846c16caf365737d0dd816125fa51b4e839a109a6ab
+  image: hub.teccave.de/images/core:v1.5.2@sha256:18fbc718bfd10a499fcaacfeb675f72f4029af5cc5d7d0ac662066ad2b4f72ad
   needs:
     - job: versioner
       artifacts: true
