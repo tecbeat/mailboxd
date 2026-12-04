@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.15.14](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.14) - 2026-12-04
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update dependency @testing-library/user-event to v14.6.14 - ([357d103](https://git.teccave.de/tecbeat/mailboxd/commit/357d103e081149e54b3c80c6077f092e71e1b023))
+
 ## [1.15.13](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.13) - 2026-12-03
 
 ### 🐛 Bug Fixes
