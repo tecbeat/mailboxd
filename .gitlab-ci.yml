@@ -404,7 +404,7 @@ mirror_image:
 # letting the release API create one.
 mirror_release:
   extends: .github_mirror
-  image: hub.teccave.de/images/core:v1.5.4@sha256:b4061b3aa589191cfe245c224e243d19cdc82bcf8eb8f3ce8e8813e571c91f2d
+  image: hub.teccave.de/images/core:v1.5.5@sha256:c5be8cf4be770135d5dd69432c80f2b50b4d101d594844e171f44d1096490a2e
   needs:
     - job: versioner
       artifacts: true
