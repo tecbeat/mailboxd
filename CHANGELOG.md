@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.15.17](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.17) - 2026-12-07
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update tanstack-router monorepo - ([0dba425](https://git.teccave.de/tecbeat/mailboxd/commit/0dba425991c5122cc3f4f02fdb0a757d39da6553))
+
 ## [1.15.16](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.16) - 2026-12-06
 
 ### 🐛 Bug Fixes
