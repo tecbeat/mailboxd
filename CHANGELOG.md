@@ -2,10 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.15.19](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.19) - 2026-12-08
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update all non-major dependencies - ([5a80dfb](https://git.teccave.de/tecbeat/mailboxd/commit/5a80dfb283167e1c219a228778edac0a3760f7f7))
+
 ## [1.15.18](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.18) - 2026-12-07
 
 ### 🐛 Bug Fixes
 
+- *(deps)* Update all non-major dependencies - ([ac809ae](https://git.teccave.de/tecbeat/mailboxd/commit/ac809ae57399b87de1c15cf4ca2ef69542971655))
 - *(deps)* Update tanstack-query monorepo to v5.108.5 - ([3c8fe1d](https://git.teccave.de/tecbeat/mailboxd/commit/3c8fe1d42b280acb9b237aca448a04caf35b80fe))
 
 ## [1.15.17](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.17) - 2026-12-07
