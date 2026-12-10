@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### 🐛 Bug Fixes
 
+- *(deps)* Update all non-major dependencies - ([d017497](https://git.teccave.de/tecbeat/mailboxd/commit/d0174970fd60a4747a3be51094096361d6e3816c))
 - *(deps)* Update tanstack-query monorepo to v5.108.7 - ([c448b62](https://git.teccave.de/tecbeat/mailboxd/commit/c448b625d36dd43a9ce8518e0c73ccf04930b4ab))
 
 ## [1.15.21](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.21) - 2026-12-09
