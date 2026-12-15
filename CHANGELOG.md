@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.16.1](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.1) - 2026-12-15
+
 ## [1.16.0](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.0) - 2026-12-15
 
 ### 🐛 Bug Fixes
@@ -115,6 +117,10 @@ All notable changes to this project will be documented in this file.
 
 - *(deps)* Update mcr.microsoft.com/playwright docker tag to v1.65.2 - ([834476b](https://git.teccave.de/tecbeat/mailboxd/commit/834476b729a53887b42aad91000dfa81782afb91))
 - *(deps)* Update node.js to 0b8e30c - ([3c4f9d2](https://git.teccave.de/tecbeat/mailboxd/commit/3c4f9d28a0fef58ca5da5094f6dfd7340da9a565))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(deps)* Drop unused workspace dependencies - ([00dd629](https://git.teccave.de/tecbeat/mailboxd/commit/00dd62912e71da6f79ca0919103b2afad6caf8d5))
 
 ## [1.15.11](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.11) - 2026-12-01
 
