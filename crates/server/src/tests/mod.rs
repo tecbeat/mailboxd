@@ -8,6 +8,7 @@
 pub mod access_token_tests;
 pub mod account_tests;
 pub mod import_tests;
+pub mod mcp_tests;
 pub mod metrics_tests;
 pub mod mfa_tests;
 pub mod oauth2_tests;
@@ -52,6 +53,14 @@ use crate::{
 
 static INIT: Mutex<bool> = Mutex::new(false);
 
+static INDEX_RUNTIME: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap()
+});
+
 /// Initialize the test environment. Safe to call multiple times — only runs once.
 pub async fn setup() {
     let mut initialized = INIT.lock().unwrap();
@@ -69,9 +78,17 @@ pub async fn setup() {
     DataDirManager::initialize().await.unwrap();
     UserManager::initialize().await.unwrap();
     MailboxdContext::initialize().await.unwrap();
-    LazyLock::force(&BLOB_MANAGER);
-    LazyLock::force(&ENVELOPE_MANAGER);
-    LazyLock::force(&ATTACHMENT_MANAGER);
+    // The index writers run as background tasks of the runtime that first
+    // touches them. Each #[tokio::test] has its own short-lived runtime, so
+    // they start on one that lives as long as the test process.
+    INDEX_RUNTIME
+        .spawn(async {
+            LazyLock::force(&BLOB_MANAGER);
+            LazyLock::force(&ENVELOPE_MANAGER);
+            LazyLock::force(&ATTACHMENT_MANAGER);
+        })
+        .await
+        .unwrap();
 
     *initialized = true;
 }

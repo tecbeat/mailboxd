@@ -1059,6 +1059,9 @@
       "global_description": "Tälle käyttäjälle myönnetyt järjestelmänlaajuiset käyttöoikeudet.",
       "global_title": "Globaalit käyttöoikeudet"
     },
+    "mcp": {
+      "access": "Käytä MCP-päätepistettä (tekoälyasiakkaat)"
+    },
     "scope": {
       "account": "Tili #{{id}}",
       "global": "Globaali"
@@ -1680,6 +1683,14 @@
     "notifications": "Järjestelmäilmoitukset"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "Oletuksena pois päältä. Käyttäjät tarvitsevat oikeuden mcp:access (rooli mcp_user) ja API-tunnuksen.",
+      "managedByEnv": "Lukittu: asetettu ympäristömuuttujalla MAILBOXD_MCP_ENABLED.",
+      "toggle": "MCP-päätepiste",
+      "turnedOff": "MCP-päätepiste poistettu käytöstä",
+      "turnedOn": "MCP-päätepiste otettu käyttöön",
+      "updateFailed": "MCP-asetusta ei voitu muuttaa"
+    },
     "pageDescription": "Nämä parametrit alustetaan CLI-lippujen tai ympäristömuuttujien kautta. Ne ovat vain luku -tilassa.",
     "pageTitle": "Järjestelmätason konfiguraatiot",
     "sections": {
@@ -1690,6 +1701,10 @@
       "logging": {
         "desc": "Lokien tulostuskäyttäytyminen",
         "title": "Lokitukset"
+      },
+      "mcp": {
+        "desc": "Pääsy tekoälyasiakkaille osoitteessa /mcp",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTP ja julkinen pääsy",

@@ -1059,6 +1059,9 @@
       "global_description": "Uprawnienia systemowe przyznane temu użytkownikowi.",
       "global_title": "Uprawnienia globalne"
     },
+    "mcp": {
+      "access": "Używaj punktu końcowego MCP (klienci AI)"
+    },
     "scope": {
       "account": "Konto #{{id}}",
       "global": "Globalne"
@@ -1680,6 +1683,14 @@
     "notifications": "Powiadomienia systemowe"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "Domyślnie wyłączony. Użytkownicy potrzebują uprawnienia mcp:access (rola mcp_user) i tokenu API.",
+      "managedByEnv": "Zablokowane: ustawione przez zmienną środowiskową MAILBOXD_MCP_ENABLED.",
+      "toggle": "Punkt końcowy MCP",
+      "turnedOff": "Punkt końcowy MCP wyłączony",
+      "turnedOn": "Punkt końcowy MCP włączony",
+      "updateFailed": "Nie udało się zmienić ustawienia MCP"
+    },
     "pageDescription": "Parametry te są inicjowane za pomocą flag CLI lub zmiennych środowiskowych. Są one obecnie tylko do odczytu.",
     "pageTitle": "Konfiguracje na poziomie systemu",
     "sections": {
@@ -1690,6 +1701,10 @@
       "logging": {
         "desc": "Zachowanie wyjściowe logów",
         "title": "Logowanie"
+      },
+      "mcp": {
+        "desc": "Dostęp dla klientów AI pod /mcp",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTP i dostęp publiczny",

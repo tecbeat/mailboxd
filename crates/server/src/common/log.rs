@@ -98,7 +98,7 @@ impl<E: Endpoint> Endpoint for TracingEndpoint<E> {
             .unwrap_or_else(|| req.remote_addr().to_string());
         let method = req.method().clone();
         let path = req.uri().path().to_string();
-        let query = req.uri().query().map(|q| q.to_string());
+        let query = req.uri().query().map(redact_query);
         let referer = req
             .headers()
             .get(header::REFERER)
@@ -170,5 +170,31 @@ async fn log_response(status: u16, duration: std::time::Duration) {
                 );
             }
         }
+    }
+}
+
+/// Keeps tokens passed as `?access_token=` out of the request log.
+fn redact_query(query: &str) -> String {
+    query
+        .split('&')
+        .map(|pair| match pair.split_once('=') {
+            Some(("access_token", _)) => "access_token=[redacted]",
+            _ => pair,
+        })
+        .collect::<Vec<_>>()
+        .join("&")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::redact_query;
+
+    #[test]
+    fn access_tokens_are_redacted_from_the_logged_query() {
+        assert_eq!(
+            redact_query("page=2&access_token=secret&q=a=b"),
+            "page=2&access_token=[redacted]&q=a=b"
+        );
+        assert_eq!(redact_query("page=2"), "page=2");
     }
 }

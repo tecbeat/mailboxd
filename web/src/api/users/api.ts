@@ -42,6 +42,7 @@ export function getPermissions(t: (key: string) => string) {
         { label: t('permission.user.view'), value: 'user:view' },
         { label: t('permission.token.manage'), value: 'token:manage' },
         { label: t('permission.account.create'), value: 'account:create' },
+        { label: t('permission.mcp.access'), value: 'mcp:access' },
 
         // 2. Global "ALL" Scoped (Admin)
         { label: t('permission.account.manage_all'), value: 'account:manage:all' },

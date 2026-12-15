@@ -28,7 +28,7 @@ use crate::store::envelope::Envelope;
 use crate::utils::compute_content_hash;
 use crate::utils::html::block_remote_content;
 use crate::{error::MailboxdResult, raise_error};
-use mail_parser::{MessageParser, MessagePart};
+use mail_parser::{Message, MessageParser, MessagePart};
 //use poem_openapi::Object;
 use serde::{Deserialize, Serialize};
 /// Represents metadata of an attachment in a Gmail message.
@@ -214,12 +214,18 @@ pub fn retrieve_email_content(
             ErrorCode::InternalError
         )
     })?;
+    Ok(full_content(&message, block_remote))
+}
+
+/// Text, HTML (with inline images embedded) and attachment list of a
+/// parsed message.
+pub(crate) fn full_content(message: &Message<'_>, block_remote: bool) -> FullMessageContent {
     let mut html: Option<String> = message.body_html(0).map(|cow| cow.into_owned());
     let text: Option<String> = message.body_text(0).map(|cow| cow.into_owned());
     let mut attachments = Vec::new();
-    for attachment in attachment_parts(&message) {
+    for attachment in attachment_parts(message) {
         let contents = part_contents(&attachment);
-        let filename = attachment_name(&message, &attachment);
+        let filename = attachment_name(message, &attachment);
         let disposition = attachment.content_disposition();
         let file_type = attachment_file_type(&attachment);
 
@@ -270,12 +276,12 @@ pub fn retrieve_email_content(
             html = Some(filtered);
         }
     }
-    Ok(FullMessageContent {
+    FullMessageContent {
         text,
         html,
         attachments: Some(attachments),
         has_remote_content,
-    })
+    }
 }
 
 pub fn retrieve_nested_eml_content(

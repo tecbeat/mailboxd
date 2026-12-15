@@ -65,6 +65,10 @@ impl Permission {
     /// Create new email account connections.
     pub const ACCOUNT_CREATE: &str = "account:create";
 
+    /// Use the MCP endpoint with an API token. Data access through MCP is
+    /// still limited by the user's data and account permissions.
+    pub const MCP_ACCESS: &str = "mcp:access";
+
     // ----------------------------------------------------------------------
     // 2. Global "ALL" Scoped Permissions (Reserved for Admin)
     // ----------------------------------------------------------------------
@@ -137,6 +141,10 @@ impl Permission {
             (
                 Self::ACCOUNT_CREATE,
                 "Connect new email accounts to the system.",
+            ),
+            (
+                Self::MCP_ACCESS,
+                "Use the MCP endpoint for AI clients with an API token.",
             ),
             (
                 Self::ACCOUNT_MANAGE_ALL,

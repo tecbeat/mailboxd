@@ -296,6 +296,13 @@ pub struct Settings {
     #[clap(
         long,
         env,
+        help = "Turn the MCP (Model Context Protocol) endpoint at <base_url>/mcp for AI clients on (true) or off (false). When set, it overrides the toggle in the web UI settings; when unset, the UI toggle decides (default off). Requests need an API token of a user with the mcp:access permission."
+    )]
+    pub mailboxd_mcp_enabled: Option<bool>,
+
+    #[clap(
+        long,
+        env,
         help = "Path to the SMTP TLS private key file (e.g., key.pem)",
         value_parser = ValueParser::new(|s: &str| {
             let path = PathBuf::from(s);

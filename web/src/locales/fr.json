@@ -1059,6 +1059,9 @@
       "global_description": "Autorisations système accordées à cet utilisateur.",
       "global_title": "Autorisations globales"
     },
+    "mcp": {
+      "access": "Utiliser l'endpoint MCP (clients IA)"
+    },
     "scope": {
       "account": "Compte #{{id}}",
       "global": "Global"
@@ -1680,6 +1683,14 @@
     "notifications": "Notifications système"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "Désactivé par défaut. Les utilisateurs ont besoin de la permission mcp:access (rôle mcp_user) et d'un jeton API.",
+      "managedByEnv": "Verrouillé : défini par la variable d'environnement MAILBOXD_MCP_ENABLED.",
+      "toggle": "Point de terminaison MCP",
+      "turnedOff": "Point de terminaison MCP désactivé",
+      "turnedOn": "Point de terminaison MCP activé",
+      "updateFailed": "Impossible de modifier le paramètre MCP"
+    },
     "pageDescription": "Ces paramètres sont initialisés via des drapeaux CLI ou des variables d'environnement. Ils sont en lecture seule pour garantir la cohérence de l'environnement.",
     "pageTitle": "Configurations au niveau système",
     "sections": {
@@ -1690,6 +1701,10 @@
       "logging": {
         "desc": "Comportement de sortie des logs",
         "title": "Journalisation"
+      },
+      "mcp": {
+        "desc": "Accès pour les clients IA via /mcp",
+        "title": "MCP"
       },
       "network": {
         "desc": "Accès HTTP et public",

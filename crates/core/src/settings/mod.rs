@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 pub mod cli;
 pub mod dir;
 pub mod io;
+pub mod mcp;
 pub mod proxy;
 pub mod system;
 #[derive(Clone, Debug, Default, Eq, PartialEq, Deserialize, Serialize)]
@@ -61,6 +62,7 @@ pub struct SystemConfigurations {
     pub mailboxd_data_dir: Option<String>,
 
     pub mailboxd_enable_smtp: bool,
+    pub mailboxd_mcp_enabled: Option<bool>,
     pub mailboxd_smtp_port: u16,
     pub mailboxd_smtp_encryption: String,
     pub mailboxd_smtp_auth_required: bool,
@@ -113,6 +115,7 @@ impl From<&Settings> for SystemConfigurations {
             mailboxd_index_dir: s.mailboxd_index_dir.clone(),
             mailboxd_data_dir: s.mailboxd_data_dir.clone(),
             mailboxd_enable_smtp: s.mailboxd_enable_smtp,
+            mailboxd_mcp_enabled: s.mailboxd_mcp_enabled,
             mailboxd_smtp_port: s.mailboxd_smtp_port,
             mailboxd_smtp_encryption: s.mailboxd_smtp_encryption.to_string(),
             mailboxd_smtp_auth_required: s.mailboxd_smtp_auth_required,

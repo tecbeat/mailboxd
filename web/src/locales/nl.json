@@ -1059,6 +1059,9 @@
       "global_description": "Systeemwijde machtigingen die aan deze gebruiker zijn toegekend.",
       "global_title": "Globale machtigingen"
     },
+    "mcp": {
+      "access": "MCP-endpoint gebruiken (AI-clients)"
+    },
     "scope": {
       "account": "Account #{{id}}",
       "global": "Globaal"
@@ -1680,6 +1683,14 @@
     "notifications": "Systeemmeldingen"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "Standaard uit. Gebruikers hebben de machtiging mcp:access (rol mcp_user) en een API-token nodig.",
+      "managedByEnv": "Vergrendeld: ingesteld via de omgevingsvariabele MAILBOXD_MCP_ENABLED.",
+      "toggle": "MCP-endpoint",
+      "turnedOff": "MCP-endpoint uitgeschakeld",
+      "turnedOn": "MCP-endpoint ingeschakeld",
+      "updateFailed": "MCP-instelling kon niet worden gewijzigd"
+    },
     "pageDescription": "Deze parameters worden geïnitialiseerd via CLI-flags of omgevingsvariabelen. Ze zijn alleen-lezen.",
     "pageTitle": "Systeemconfiguraties",
     "sections": {
@@ -1690,6 +1701,10 @@
       "logging": {
         "desc": "Gedrag van log-output",
         "title": "Logging"
+      },
+      "mcp": {
+        "desc": "Toegang voor AI-clients via /mcp",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTP en publieke toegang",

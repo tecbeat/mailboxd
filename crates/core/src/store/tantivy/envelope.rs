@@ -1277,7 +1277,8 @@ impl IndexManager {
     }
 
     pub fn get_all_tags(&self, accounts: Option<HashSet<u64>>) -> MailboxdResult<Vec<TagCount>> {
-        let searcher = self.reader.searcher();
+        // Reload so a tag added a moment ago is listed.
+        let searcher = self.create_searcher()?;
 
         let query: Box<dyn Query> = match accounts {
             Some(ref ids) if !ids.is_empty() => {
@@ -1615,6 +1616,68 @@ impl IndexManager {
             items: result,
             total_pages: Some(total_pages),
         })
+    }
+
+    /// Senders with the most emails in `accounts`, optionally within a
+    /// date range (ms since epoch, inclusive).
+    pub fn top_senders(
+        &self,
+        accounts: &HashSet<u64>,
+        since: Option<i64>,
+        before: Option<i64>,
+        limit: usize,
+    ) -> MailboxdResult<Vec<Group>> {
+        if accounts.is_empty() {
+            return Ok(Vec::new());
+        }
+        let searcher = self.create_searcher()?;
+        let f = SchemaTools::email_fields();
+        let account_query: Vec<(Occur, Box<dyn Query>)> = accounts
+            .iter()
+            .map(|&id| {
+                let term = Term::from_field_u64(f.f_account_id, id);
+                (
+                    Occur::Should,
+                    Box::new(TermQuery::new(term, IndexRecordOption::Basic)) as Box<dyn Query>,
+                )
+            })
+            .collect();
+        let mut must: Vec<(Occur, Box<dyn Query>)> =
+            vec![(Occur::Must, Box::new(BooleanQuery::new(account_query)))];
+        if since.is_some() || before.is_some() {
+            let bound = |v: Option<i64>| match v {
+                Some(v) => Bound::Included(Term::from_field_i64(f.f_date, v)),
+                None => Bound::Unbounded,
+            };
+            must.push((
+                Occur::Must,
+                Box::new(RangeQuery::new(bound(since), bound(before))),
+            ));
+        }
+        let query = BooleanQuery::new(must);
+        let aggregations: Aggregations = serde_json::from_value(json!({
+            "top_from_values": { "terms": { "field": F_FROM, "size": limit } }
+        }))
+        .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
+        let collector = AggregationCollector::from_aggs(aggregations, Default::default());
+        let results = searcher
+            .search(&query, &collector)
+            .map_err(|e| raise_error!(format!("{:#?}", e), ErrorCode::InternalError))?;
+        let mut senders = Vec::new();
+        if let Some(AggregationResult::BucketResult(BucketResult::Terms { buckets, .. })) =
+            results.0.get("top_from_values")
+        {
+            for entry in buckets {
+                if let Key::Str(sender) = &entry.key {
+                    senders.push(Group {
+                        key: sender.clone(),
+                        count: entry.doc_count,
+                        account_id: None,
+                    });
+                }
+            }
+        }
+        Ok(senders)
     }
 
     pub fn get_dashboard_stats(

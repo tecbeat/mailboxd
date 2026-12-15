@@ -24,6 +24,7 @@ use crate::common::log::Tracing;
 use crate::common::tls::rustls_config;
 use crate::common::timeout::{Timeout, TIMEOUT_HEADER};
 use crate::error::handler::error_handler;
+use crate::mcp::mcp_endpoint;
 use crate::rest::metrics::{HttpMetrics, MetricsConfig, MetricsEndpoint, RouteTemplates};
 use crate::rest::public::login::login;
 use crate::rest::public::mfa::mfa_verify;
@@ -107,7 +108,14 @@ pub fn build_routes(base_url: &str, metrics: MetricsConfig) -> impl Endpoint {
             Method::HEAD,
             Method::PATCH,
         ])
-        .allow_headers(vec!["Content-Type", "Authorization", TIMEOUT_HEADER])
+        .allow_headers(vec![
+            "Content-Type",
+            "Authorization",
+            TIMEOUT_HEADER,
+            "MCP-Protocol-Version",
+            "Mcp-Method",
+            "Mcp-Name",
+        ])
         .expose_headers(vec!["Accept"])
         .max_age(SETTINGS.mailboxd_cors_max_age);
 
@@ -127,6 +135,8 @@ pub fn build_routes(base_url: &str, metrics: MetricsConfig) -> impl Endpoint {
         .nest("/api/auth/oidc/handoff", post(oidc_handoff))
         .nest("/api/auth/oidc/config", get(get_oidc_config))
         .at("/metrics", MetricsEndpoint::new(metrics))
+        // Outside ApiGuard: /mcp takes API tokens only and checks them itself.
+        .at("/mcp", mcp_endpoint())
         .nest_no_strip("/api/v1", open_api_route);
 
     let app_logic = add_web_assets(app_logic).with(HttpMetrics::new(route_templates));

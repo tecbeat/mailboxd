@@ -26,10 +26,16 @@ import { cn } from "@/lib/utils"
 import { statusBadgeClass } from "@/lib/status-colors"
 import { Spinner } from "@/components/ui/spinner"
 import { PageHeader } from "@/components/layout/page-header"
-import { ShieldCheck, Server, Database, Activity, Mail, Zap } from "lucide-react"
-import { get_system_configurations } from "@/api/system/api"
-import { useQuery } from "@tanstack/react-query"
+import { ShieldCheck, Server, Database, Activity, Mail, Zap, Bot } from "lucide-react"
+import {
+  get_mcp_settings,
+  get_system_configurations,
+  update_mcp_settings,
+} from "@/api/system/api"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
+import { Switch } from "@/components/ui/switch"
+import { toast } from "@/hooks/use-toast"
 
 // const formatMB = (bytes?: number) => {
 //   if (!bytes) return "—"
@@ -110,6 +116,37 @@ function SettingsCard({
       </CardHeader>
       <CardContent className="px-5 py-1">{children}</CardContent>
     </Card>
+  )
+}
+
+function McpToggle() {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const { data } = useQuery({
+    queryKey: ["mcp-settings"],
+    queryFn: get_mcp_settings,
+  })
+  const mutation = useMutation({
+    mutationFn: update_mcp_settings,
+    onSuccess: (status) => {
+      queryClient.setQueryData(["mcp-settings"], status)
+      toast({
+        title: status.enabled ? t("systemConfig.mcp.turnedOn") : t("systemConfig.mcp.turnedOff"),
+      })
+    },
+    onError: () => {
+      toast({ variant: "destructive", title: t("systemConfig.mcp.updateFailed") })
+    },
+  })
+
+  if (!data) return <Spinner />
+  return (
+    <Switch
+      aria-label={t("systemConfig.mcp.toggle")}
+      checked={data.enabled}
+      disabled={data.managed_by_env || mutation.isPending}
+      onCheckedChange={(enabled) => mutation.mutate(enabled)}
+    />
   )
 }
 
@@ -226,6 +263,32 @@ export default function ServerConfigurationsPage() {
             <SettingRow label="MAILBOXD_METRICS_ENABLED" value={<BooleanBadge value={data!.mailboxd_metrics_enabled} />} />
             <SettingRow label="MAILBOXD_METRICS_PASSWORD_SET" value={<BooleanBadge value={data!.mailboxd_metrics_password_set} />} />
             <SettingRow label="MAILBOXD_METRICS_REFRESH_SECONDS" value={`${data!.mailboxd_metrics_refresh_seconds}s`} />
+          </SettingsCard>
+
+          <SettingsCard
+            icon={Bot}
+            title={t("systemConfig.sections.mcp.title")}
+            description={t("systemConfig.sections.mcp.desc")}
+          >
+            <SettingRow
+              label={t("systemConfig.mcp.toggle")}
+              value={<McpToggle />}
+              description={
+                data!.mailboxd_mcp_enabled == null
+                  ? t("systemConfig.mcp.hint")
+                  : t("systemConfig.mcp.managedByEnv")
+              }
+            />
+            <SettingRow
+              label="MAILBOXD_MCP_ENABLED"
+              value={
+                data!.mailboxd_mcp_enabled == null ? (
+                  t("systemConfig.status.notSet")
+                ) : (
+                  <BooleanBadge value={data!.mailboxd_mcp_enabled} />
+                )
+              }
+            />
           </SettingsCard>
         </div>
       )}

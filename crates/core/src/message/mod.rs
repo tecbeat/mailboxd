@@ -24,5 +24,6 @@ pub mod contacts;
 pub mod content;
 pub mod delete;
 pub mod list;
+pub mod readable;
 pub mod search;
 pub mod tags;

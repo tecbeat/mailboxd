@@ -120,6 +120,11 @@ pub async fn extract_client_context(req: &Request) -> Result<ClientContext> {
 
 pub async fn authorize_access(req: &Request) -> Result<ClientContext, poem::Error> {
     let context = extract_client_context(&req).await?;
+    enforce_access_control(context).await
+}
+
+/// Applies the user's IP whitelist and rate limit.
+pub async fn enforce_access_control(context: ClientContext) -> Result<ClientContext, poem::Error> {
     if let Some(access_control) = &context.user.acl {
         if let Some(ip_addr) = context.ip_addr {
             if let Some(whitelist) = &access_control.ip_whitelist {

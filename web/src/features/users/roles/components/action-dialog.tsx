@@ -62,7 +62,7 @@ const CATEGORY_MAP: Record<'Global' | 'Account', { titleKey: string; keys: strin
   Global: [
     {
       titleKey: 'roles.categories.identity',
-      keys: ['system:access', 'system:root', 'user:manage', 'user:view', 'token:manage', 'account:create'],
+      keys: ['system:access', 'system:root', 'user:manage', 'user:view', 'token:manage', 'account:create', 'mcp:access'],
     },
     {
       titleKey: 'roles.categories.global_data',

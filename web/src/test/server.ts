@@ -74,6 +74,9 @@ export const handlers = [
     HttpResponse.json({ release: { latest: null, is_newer: false, error_message: null } }),
   ),
   http.get(`${BASE}/api/v1/system-configurations`, () => HttpResponse.json(makeSysConfig())),
+  http.get(`${BASE}/api/v1/mcp-settings`, () =>
+    HttpResponse.json({ enabled: false, managed_by_env: false }),
+  ),
 ];
 
 export const server = setupServer(...handlers);

@@ -254,6 +254,20 @@ impl AuditEntry {
             Event::BackupRestoreStaged { user } => {
                 Self::build("backup.restore_staged", user, None, None, None, true)
             }
+            Event::McpToolCalled {
+                tool,
+                target,
+                user,
+                ip,
+                success,
+            } => Self::build(
+                "mcp.tool_called",
+                user,
+                target,
+                ip.map(|ip| ip.to_string()),
+                Some(tool),
+                success,
+            ),
         }
     }
 }

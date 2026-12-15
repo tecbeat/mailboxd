@@ -22,7 +22,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::database::manager::DB_MANAGER;
 use crate::database::{
-    MemDbModel, batch_delete_impl, delete_impl, filter_impl, find_impl, insert_impl, list_all_impl, update_impl, with_transaction
+    batch_delete_impl, delete_impl, filter_impl, find_impl, insert_impl, list_all_impl,
+    update_impl, with_transaction, MemDbModel,
 };
 use crate::error::code::ErrorCode;
 use crate::raise_error;
@@ -147,10 +148,29 @@ impl AccessTokenModel {
             .collect())
     }
 
+    /// Like [`Self::resolve_user_from_token`], but only for API tokens:
+    /// WebUI session tokens are refused.
+    pub fn resolve_user_from_api_token(token: &str) -> MailboxdResult<UserModel> {
+        let token_model = find_impl::<AccessTokenModel>(DB_MANAGER.db(), token)?;
+        if !matches!(
+            token_model,
+            Some(AccessTokenModel {
+                token_type: TokenType::Api,
+                ..
+            })
+        ) {
+            return Err(raise_error!(
+                "An API token is required. Create one under API Tokens in the web UI.".into(),
+                ErrorCode::PermissionDenied
+            ));
+        }
+        Self::resolve_user_from_token(token)
+    }
+
     pub fn resolve_user_from_token(token: &str) -> MailboxdResult<UserModel> {
         let token_str = token.to_string();
-        let token_model = find_impl::<AccessTokenModel>(DB_MANAGER.db(), &token_str)?
-            .ok_or_else(|| {
+        let token_model =
+            find_impl::<AccessTokenModel>(DB_MANAGER.db(), &token_str)?.ok_or_else(|| {
                 raise_error!(
                     "Invalid access token provided. Please check your credentials.".into(),
                     ErrorCode::PermissionDenied

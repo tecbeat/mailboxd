@@ -1059,6 +1059,9 @@
       "global_description": "Systemweite Berechtigungen für diesen Benutzer.",
       "global_title": "Globale Berechtigungen"
     },
+    "mcp": {
+      "access": "MCP-Endpunkt nutzen (KI-Clients)"
+    },
     "scope": {
       "account": "Konto #{{id}}",
       "global": "Global"
@@ -1686,6 +1689,14 @@
     "notifications": "Systembenachrichtigungen"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "Standardmäßig aus. Nutzer brauchen die Berechtigung mcp:access (Rolle mcp_user) und ein API-Token.",
+      "managedByEnv": "Gesperrt: durch die Umgebungsvariable MAILBOXD_MCP_ENABLED gesetzt.",
+      "toggle": "MCP-Endpunkt",
+      "turnedOff": "MCP-Endpunkt ausgeschaltet",
+      "turnedOn": "MCP-Endpunkt eingeschaltet",
+      "updateFailed": "MCP-Einstellung konnte nicht geändert werden"
+    },
     "pageDescription": "Diese Parameter werden über CLI-Flags oder Umgebungsvariablen initialisiert. Sie sind schreibgeschützt, um die Umgebungskonsistenz zu gewährleisten.",
     "pageTitle": "Systemkonfigurationen",
     "sections": {
@@ -1696,6 +1707,10 @@
       "logging": {
         "desc": "Verhalten der Log-Ausgabe",
         "title": "Protokollierung"
+      },
+      "mcp": {
+        "desc": "Zugriff für KI-Clients unter /mcp",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTP und öffentlicher Zugriff",

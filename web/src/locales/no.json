@@ -1059,6 +1059,9 @@
       "global_description": "Systemomfattende tillatelser gitt til denne brukeren.",
       "global_title": "Globale tillatelser"
     },
+    "mcp": {
+      "access": "Bruk MCP-endepunkt (AI-klienter)"
+    },
     "scope": {
       "account": "Konto #{{id}}",
       "global": "Global"
@@ -1680,6 +1683,14 @@
     "notifications": "Systemvarsler"
   },
   "systemConfig": {
+    "mcp": {
+      "hint": "Av som standard. Brukere trenger tillatelsen mcp:access (rollen mcp_user) og et API-token.",
+      "managedByEnv": "Låst: satt av miljøvariabelen MAILBOXD_MCP_ENABLED.",
+      "toggle": "MCP-endepunkt",
+      "turnedOff": "MCP-endepunkt slått av",
+      "turnedOn": "MCP-endepunkt slått på",
+      "updateFailed": "Kunne ikke endre MCP-innstillingen"
+    },
     "pageDescription": "Disse parametrene initialiseres via CLI-flagg eller miljøvariabler. De er skrivebeskyttede.",
     "pageTitle": "Systemkonfigurasjoner",
     "sections": {
@@ -1690,6 +1701,10 @@
       "logging": {
         "desc": "Loggutdata-oppførsel",
         "title": "Logging"
+      },
+      "mcp": {
+        "desc": "Tilgang for AI-klienter på /mcp",
+        "title": "MCP"
       },
       "network": {
         "desc": "HTTP og offentlig tilgang",
