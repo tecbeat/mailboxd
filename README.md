@@ -62,7 +62,7 @@ docker compose up -d
 | **Thread grouping** | Reconstruct and view complete conversation threads across folders. |
 
 <details>
-<summary><strong>Show 17 more features</strong></summary>
+<summary><strong>Show 18 more features</strong></summary>
 <br/>
 
 | Feature | Description |
@@ -74,8 +74,9 @@ docker compose up -d
 | **Content deduplication** | BLAKE3 content hashing gives insert-time deduplication across accounts and folders. Folder moves update metadata only. |
 | **Dashboard analytics** | Email volume trends, top senders, storage usage breakdown, attachment statistics and per-account activity — scoped by user permissions. |
 | **OpenAPI 3.0** | All endpoints documented and browsable via Swagger UI, ReDoc and Scalar. Long-lived API tokens for programmatic access. |
-| **Multi-user RBAC** | 5 built-in roles (Admin, Manager, Member, AccountManager, AccountViewer) plus custom roles with 22 granular permissions. Account-level ACLs scope data access per user. |
+| **Multi-user RBAC** | 6 built-in roles (Admin, Manager, Member, McpUser, AccountManager, AccountViewer) plus custom roles with 22 granular permissions. Account-level ACLs scope data access per user. |
 | **OpenID Connect SSO** | Authorization Code flow with PKCE against any OIDC provider (Authentik, Keycloak, PocketID, Authelia, Zitadel, Dex). Auto-provisioning of new users with a configurable default role. |
+| **MCP endpoint for AI clients** | Optional, off by default. AI clients search and read the archive at `/mcp` with a user's API token and exactly that user's permissions. Works with current MCP SDKs (protocol 2025-03-26 to 2026-07-28, stateless, JSON or SSE), every tool with an output schema. Plain-text answers with hidden content, tracking pixels and invisible Unicode removed; attachments as metadata only; every tool call audited. |
 | **Embedded SMTP receiver** | Optional built-in SMTP server for direct email ingestion. STARTTLS or implicit TLS, AUTH PLAIN/LOGIN with API-token authentication. |
 | **Embedded IMAP server** | Optional read-only IMAP server exposes archived mail to standard email clients (Thunderbird, Outlook, Apple Mail). |
 | **Import and export** | CLI tools import from EML directories, MBOX files (incl. Gmail's variant), Thunderbird profiles and Outlook PST files. Export as MBOX. All parsing happens server-side. |
@@ -158,6 +159,16 @@ Every setting is available as a CLI flag and as the environment variable shown b
 | `MAILBOXD_METRICS_PASSWORD` | — | — | Password required to scrape `/metrics`, sent as `Authorization: Bearer <password>` or as Basic auth with any username. Unset leaves the endpoint open; a warning is logged at startup. Alternative: `MAILBOXD_METRICS_PASSWORD_FILE`. |
 | `MAILBOXD_METRICS_PASSWORD_FILE` | — | — | Read the metrics password from a file. If both are set, `MAILBOXD_METRICS_PASSWORD` takes precedence. An unreadable or empty file stops the server from starting. |
 | `MAILBOXD_METRICS_REFRESH_SECONDS` | — | `60` | Seconds between refreshes of the cached storage, index and per-account gauges. Counters and histograms are always live. |
+
+</details>
+
+<details>
+<summary><strong>MCP</strong></summary>
+<br/>
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `MAILBOXD_MCP_ENABLED` | — | — | `true` or `false` turns the MCP endpoint at `<MAILBOXD_BASE_URL>/mcp` on or off and locks the switch under Settings → Configurations. Unset, that switch decides (off by default). Users need the `mcp:access` permission (role `mcp_user`) and an API token. See the wiki page *MCP Endpoint for AI Clients*. |
 
 </details>
 
