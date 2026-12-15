@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.16.0](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.0) - 2026-12-15
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update all non-major dependencies - ([ca73918](https://git.teccave.de/tecbeat/mailboxd/commit/ca739185f648449d19c57e1b9a506a2134e34de4))
+- *(deps)* Update playwright to v1.66.0 - ([4f40e5b](https://git.teccave.de/tecbeat/mailboxd/commit/4f40e5b44858d9d728983c020eb7689ccf02bcef))
+- *(deps)* Update dependency eslint to v10.17.0 - ([300a20a](https://git.teccave.de/tecbeat/mailboxd/commit/300a20ab4b78dd638d1495bdca44794be5a5425d))
+
 ## [1.15.24](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.24) - 2026-12-12
 
 ### 🐛 Bug Fixes
@@ -63,16 +71,43 @@ All notable changes to this project will be documented in this file.
 
 ## [1.15.14](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.14) - 2026-12-04
 
+### ⛰️  Features
+
+- *(server)* Accept MCP requests without the redundant headers and _meta, and answer SSE-only clients - ([89e4db2](https://git.teccave.de/tecbeat/mailboxd/commit/89e4db22ee67db9e7aedfe44ce74917bca6a37cb))
+
 ### 🐛 Bug Fixes
 
 - *(deps)* Update all non-major dependencies - ([433d639](https://git.teccave.de/tecbeat/mailboxd/commit/433d63914c3b25a7fa049b4addf4db088f294951))
 - *(deps)* Update dependency @testing-library/user-event to v14.6.14 - ([357d103](https://git.teccave.de/tecbeat/mailboxd/commit/357d103e081149e54b3c80c6077f092e71e1b023))
 
+### 📚 Documentation
+
+- Name the supported MCP protocol versions in the README source - ([e21c261](https://git.teccave.de/tecbeat/mailboxd/commit/e21c261e23cc78d3a2db89b126938f8cc828ad0e))
+
 ## [1.15.13](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.13) - 2026-12-03
+
+### ⛰️  Features
+
+- *(core)* Add MCP toggle, mcp:access permission and readable email text - ([ac00fa2](https://git.teccave.de/tecbeat/mailboxd/commit/ac00fa286b1d11019811535bb453cbb0f2831603))
+- *(server)* Declare an outputSchema for every MCP tool - ([177fb8b](https://git.teccave.de/tecbeat/mailboxd/commit/177fb8ba5fabf57362862a48443761aef3bfa985))
+- *(server)* Serve initialize-based MCP clients next to 2026-07-28 - ([1457aec](https://git.teccave.de/tecbeat/mailboxd/commit/1457aec26c91ec8ef845dae9f425fcdb77f618bc))
+- *(server)* Add stateless MCP endpoint at /mcp - ([faeb62e](https://git.teccave.de/tecbeat/mailboxd/commit/faeb62e23db04d3aefdec1e4c49be97145ce8a63))
+- *(web)* Add MCP switch to the system configurations page - ([1a422ac](https://git.teccave.de/tecbeat/mailboxd/commit/1a422ac2b8b8ed6031e3ef775c2b537675fd8ffe))
 
 ### 🐛 Bug Fixes
 
+- *(core)* Harden MCP email text against nesting and hidden plain parts - ([7fb7073](https://git.teccave.de/tecbeat/mailboxd/commit/7fb7073c2f454ce09ed33b760f254e0492e1cde4))
 - *(deps)* Update dependency @playwright/test to v1.65.2 - ([a393fa2](https://git.teccave.de/tecbeat/mailboxd/commit/a393fa2e9ffbe75963c4e164e8f30fa4aadbd78f))
+- *(server)* Give empty MCP tool results the shape of full ones - ([13e6e8e](https://git.teccave.de/tecbeat/mailboxd/commit/13e6e8e309b77d61fd71da29d3c9f10c3372728c))
+- *(server)* Bound MCP offsets and concurrency, require a client IP - ([accdc27](https://git.teccave.de/tecbeat/mailboxd/commit/accdc270dfbf8cdfb8aa9ce59b12fc698ace4b6d))
+
+### 📚 Documentation
+
+- Describe the MCP endpoint in the README source - ([b8e99b7](https://git.teccave.de/tecbeat/mailboxd/commit/b8e99b73209a909bdf585fbf25e35a05597babe4))
+
+### ⚙️ Miscellaneous Tasks
+
+- Speed up cargo_test - ([adc5386](https://git.teccave.de/tecbeat/mailboxd/commit/adc53868fcf2f3c3739da09a7ca1bd65ef12d0c2))
 
 ## [1.15.12](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.15.12) - 2026-12-02
 
