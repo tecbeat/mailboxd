@@ -22,7 +22,7 @@ chrono = "0.4.45"
 clap = { version = "4.6.1", features = ["derive", "env"] }
 mailboxd-memdb = { path = "crates/memdb" }
 mailboxd-blob = { path = "crates/blob" }
-itertools = "0.15.0"
+itertools = "0.16.0"
 ring = { version = "0.17.14", features = ["std"] }
 subtle = "2.6.1"
 argon2 = { version = "0.6.0", features = ["getrandom"] }
