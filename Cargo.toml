@@ -53,7 +53,7 @@ reqwest = { version = "0.13", default-features = false, features = [
 tokio-socks = "0.5.3"
 http = "1.4.2"
 regex = "1.12.4"
-email_address = "0.2.9"
+email_address = "0.3.0"
 futures = "0.3.32"
 utf7-imap = "0.3.2"
 mail-parser = { version = '1.0.0', features = ["serde"] }
