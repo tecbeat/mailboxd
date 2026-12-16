@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.16.3](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.3) - 2026-12-16
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update dependency typescript-eslint to v8.76.0 - ([24ab564](https://git.teccave.de/tecbeat/mailboxd/commit/24ab5641c65f71779facfefb6592346b41695032))
+
 ## [1.16.2](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.2) - 2026-12-16
 
 ### 🐛 Bug Fixes
