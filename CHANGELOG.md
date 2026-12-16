@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.16.2](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.2) - 2026-12-16
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update all non-major dependencies - ([8781e31](https://git.teccave.de/tecbeat/mailboxd/commit/8781e31b0733fcd6f5d71294577e3dad531133ea))
+- *(deps)* Update dependency @types/react to v19.3.4 - ([e786034](https://git.teccave.de/tecbeat/mailboxd/commit/e7860340e107151a2d7b5ad0b4f1d8f4803ead32))
+
 ## [1.16.1](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.1) - 2026-12-15
 
 ## [1.16.0](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.0) - 2026-12-15
