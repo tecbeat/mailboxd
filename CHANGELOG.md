@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.16.4](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.4) - 2026-12-18
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update dependency knip to v6.56.2 - ([b514fbc](https://git.teccave.de/tecbeat/mailboxd/commit/b514fbca56b3d59c9f59bc45f2874237b986afb9))
+
 ## [1.16.3](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.3) - 2026-12-16
 
 ### 🐛 Bug Fixes
