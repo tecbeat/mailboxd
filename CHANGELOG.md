@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.16.5](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.5) - 2026-12-19
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update playwright to v1.66.1 - ([7737c6d](https://git.teccave.de/tecbeat/mailboxd/commit/7737c6d294e182e75d2db0c01497605f87facc7a))
+- *(deps)* Update all non-major dependencies - ([f9961cf](https://git.teccave.de/tecbeat/mailboxd/commit/f9961cf0ed8466316d3f0da12dc59e65f8c45c90))
+
 ## [1.16.4](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.4) - 2026-12-18
 
 ### 🐛 Bug Fixes
