@@ -220,7 +220,7 @@ web_lint:
 # from a bad code-splitting config) only surfaces in the built `dist/`.
 web_e2e:
   extends: .web_check
-  image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+  image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
   script:
     - pnpm run build
     - pnpm test:e2e
@@ -238,7 +238,7 @@ web_e2e:
 # `web_e2e` proves the bundle boots; this proves the server ships and serves it.
 image_e2e:
   extends: [.web_check, .test_image]
-  image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+  image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
   services:
     - name: ${CI_REGISTRY_IMAGE}:${VERSION}
       alias: mailboxd
