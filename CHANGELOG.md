@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.16.6](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.6) - 2026-12-20
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update tanstack-query monorepo to v5.108.9 - ([e10f3d8](https://git.teccave.de/tecbeat/mailboxd/commit/e10f3d8a19ed404a4e2871accc573d15916b61c3))
+- *(deps)* Update debian:bookworm-slim docker digest to 8fc2319 - ([af8278c](https://git.teccave.de/tecbeat/mailboxd/commit/af8278ce7821bf2261e6f29a6e6669e347fcbfa2))
+
 ## [1.16.5](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.5) - 2026-12-19
 
 ### 🐛 Bug Fixes
