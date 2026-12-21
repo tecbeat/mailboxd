@@ -23,7 +23,7 @@ include:
 .rust_job:
   extends: .skip_on_default_branch
   stage: unittest
-  image: rust:1.100.1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85
+  image: rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d
   variables:
     CARGO_HOME: ${CI_PROJECT_DIR}/.cargo
     CARGO_TERM_COLOR: always
@@ -409,7 +409,7 @@ mirror_image:
 # letting the release API create one.
 mirror_release:
   extends: .github_mirror
-  image: hub.teccave.de/images/core:v1.5.11@sha256:8baa766e80e7d12d5b41a89341f2d60863624d3c9297661f08e91696ee854cad
+  image: hub.teccave.de/images/core:v1.5.12@sha256:a10bbeb6a6abc39b1cbb74963a5b5dbcad49eb1c7386ad4b06afd08fdd597425
   needs:
     - job: versioner
       artifacts: true
