@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.16.7](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.7) - 2026-12-22
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update rust crate quick-xml to 0.43.0 - ([e7e314d](https://git.teccave.de/tecbeat/mailboxd/commit/e7e314df2730102d05bec2d60171d94b1128aba8))
+- *(deps)* Update all non-major dependencies - ([f964861](https://git.teccave.de/tecbeat/mailboxd/commit/f964861796857781e4d3cb380c8946c8e52b3f15))
+
 ## [1.16.6](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.6) - 2026-12-20
 
 ### 🐛 Bug Fixes
