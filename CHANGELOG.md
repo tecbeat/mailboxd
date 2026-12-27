@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.16.12](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.12) - 2026-12-27
+
+### 🐛 Bug Fixes
+
+- *(deps)* Update pnpm to v12.31.0 - ([951f90f](https://git.teccave.de/tecbeat/mailboxd/commit/951f90fe2d5079579758fce13678faea3b311783))
+- *(deps)* Update tanstack-query monorepo to v5.108.10 - ([2666dd3](https://git.teccave.de/tecbeat/mailboxd/commit/2666dd3bd0f29f8f8aa9528fc714ad28da37edfc))
+
 ## [1.16.11](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.11) - 2026-12-26
 
 ### 🐛 Bug Fixes
