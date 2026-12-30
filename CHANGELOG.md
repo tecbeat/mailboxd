@@ -2,10 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.16.14](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.14) - 2026-12-30
+
+### 🐛 Bug Fixes
+
+- *(deps)* Move blob compression to the lz4_flex 1 block API - ([4cedcc5](https://git.teccave.de/tecbeat/mailboxd/commit/4cedcc5a5568228dfd1dbbe26c15b9b4c521cb83))
+- *(deps)* Update dependency @trivago/prettier-plugin-sort-imports to v7 - ([b91c402](https://git.teccave.de/tecbeat/mailboxd/commit/b91c4022aebe5ebe9bba00cd205dfc728c61d307))
+- *(deps)* Update tanstack-router monorepo - ([1579e15](https://git.teccave.de/tecbeat/mailboxd/commit/1579e1587b6b183c8084a2f5692c4635e1951db1))
+- *(deps)* Update dependency typescript-eslint to v8.79.0 - ([0559dee](https://git.teccave.de/tecbeat/mailboxd/commit/0559deec3e04a912751a6f5d568523fb8812b735))
+- *(deps)* Update rust crate lz4_flex to v1 - ([aa9d9a7](https://git.teccave.de/tecbeat/mailboxd/commit/aa9d9a76763a97f622eee330791608f5ea32fad8))
+- *(deps)* Update all non-major dependencies - ([3b33b8e](https://git.teccave.de/tecbeat/mailboxd/commit/3b33b8e24ea51eb5c814f930bea64897372e8557))
+
+### 🧪 Testing
+
+- *(web)* Wait for the sign-in redirect without latestLoadPromise - ([5fe2de1](https://git.teccave.de/tecbeat/mailboxd/commit/5fe2de10b276e9a15b03d448907018e6bd3393c4))
+
 ## [1.16.13](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.13) - 2026-12-29
 
 ### 🐛 Bug Fixes
 
+- *(deps)* Update tanstack-query monorepo to v5.109.0 - ([4eb2d09](https://git.teccave.de/tecbeat/mailboxd/commit/4eb2d090fed75a37b828090a0c07cf49191ad5d6))
 - *(deps)* Update all non-major dependencies - ([7e606a5](https://git.teccave.de/tecbeat/mailboxd/commit/7e606a583a1b06a20190a8e7b09f3f82941496f8))
 
 ## [1.16.12](https://git.teccave.de/tecbeat/mailboxd/-/releases/v1.16.12) - 2026-12-27
