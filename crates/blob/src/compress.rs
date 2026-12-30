@@ -15,7 +15,7 @@ pub fn compress(data: &[u8], codec: Codec, threshold: usize, level: i32) -> (Vec
             }
         }
         Codec::Lz4 => {
-            let out = lz4_flex::compress(data);
+            let out = lz4_flex::block::compress(data);
             (out, Codec::Lz4)
         }
         Codec::None => (data.to_vec(), Codec::None),
@@ -36,7 +36,7 @@ pub fn decompress(data: &[u8], codec: Codec, raw_size: usize) -> crate::error::R
                 .map_err(|e| crate::error::Error::Compression(format!("zstd decompress: {}", e)))
         }
         Codec::Lz4 => {
-            lz4_flex::decompress(data, raw_size)
+            lz4_flex::block::decompress(data, raw_size)
                 .map_err(|e| crate::error::Error::Compression(format!("lz4 decompress: {}", e)))
         }
     }
@@ -76,6 +76,18 @@ mod tests {
         let (compressed, codec) = compress(&data, Codec::Lz4, 4096, 0);
         let decompressed = decompress(&compressed, codec, data.len()).unwrap();
         assert_eq!(decompressed, data);
+    }
+
+    #[test]
+    fn test_decompress_lz4_block_written_by_older_releases() {
+        // Raw LZ4 block as stored by blobs written with lz4_flex 0.x: literals
+        // "abcd", a 16-byte match at offset 4, then the trailing literals "efghi".
+        let block = [
+            0x4c, b'a', b'b', b'c', b'd', 0x04, 0x00, 0x50, b'e', b'f', b'g', b'h', b'i',
+        ];
+        let expected = [b"abcd".repeat(5), b"efghi".to_vec()].concat();
+        let decompressed = decompress(&block, Codec::Lz4, expected.len()).unwrap();
+        assert_eq!(decompressed, expected);
     }
 
     #[test]
