@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -70,9 +70,10 @@ describe('redirectToSignIn', () => {
       const router = await routerAt(base, `${prefix}/accounts?page=2`)
 
       redirectToSignIn(router)
-      await router.latestLoadPromise
 
-      expect(router.history.location.pathname).toBe(`${prefix}/sign-in`)
+      await vi.waitFor(() =>
+        expect(router.history.location.pathname).toBe(`${prefix}/sign-in`)
+      )
       expect(searchParam(router, 'redirect')).toBe('/accounts?page=2')
     }
   )
@@ -81,7 +82,6 @@ describe('redirectToSignIn', () => {
     const router = await routerAt('/mail', '/mail/sign-in?redirect=%2Faccounts')
 
     redirectToSignIn(router)
-    await router.latestLoadPromise
 
     expect(router.history.location.pathname).toBe('/mail/sign-in')
     expect(searchParam(router, 'redirect')).toBe('/accounts')
